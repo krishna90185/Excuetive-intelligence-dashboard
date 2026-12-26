@@ -18,16 +18,13 @@ def analyse(data: dict) -> Output:
         usual = before.get(region["code"], {}).get("conversion_rate")
         rate = region["conversion_rate"]
         if usual and rate is not None and region["closed"] >= 20 and rate <= 0.6 * usual:
-            team = next((t for t in data["teams"]
-                         if t["name"].split()[0] in region["name"]), None)
             numbers = [metric("Conversion rate", rate, "%"),
                        metric("Previous six months", usual, "%"),
                        metric("Leads closed", region["closed"], "leads")]
             reasons = ", ".join(f"{r['reason']} {r['count']}" for r in data["loss_reasons"][:3])
             detail = (f"Conversion was {rate}% against {usual}% before. "
                       f"Company-wide loss reasons that month: {reasons}.")
-            proof = [evidence("employees", [p["employee_id"] for p in data["people"]
-                                            if team and p["team_id"] == team["team_id"]])]
+            proof = [evidence("leads", data["closed_lead_ids"][region["code"]])]
             out.findings.append(Finding(
                 f"Conversions fell in {region['name']}", detail, numbers, proof,
                 limitations=["The records show what changed, not why"],
@@ -39,7 +36,9 @@ def analyse(data: dict) -> Output:
                 f"Returning to {usual}% would win about "
                 f"{round(region['closed'] * (usual - rate) / 100)} more deals a month",
                 ["Cause not established; check calls and loss reasons with the team"],
-                confidence(region["closed"]), data["sales_department_id"]))
+                confidence(region["closed"]), data["sales_department_id"],
+                extra={"track": {"measure": "conversion_rate", "region": region["code"],
+                                 "predicted": usual}}))
 
     stalled = data["stalled"]
     by_team: dict[str, list] = {}
@@ -62,13 +61,13 @@ def analyse(data: dict) -> Output:
         worst, mine = max(owners.items(), key=lambda kv: len(kv[1]))
         person = next(p for p in data["people"] if p["employee_id"] == worst)
         out.proposals.append(Proposal(
-            f"sales-stalled-{team}", "sales_review", f"Review follow-up in {team}",
+            f"sales-stalled-{team}-{month}", "sales_review", f"Review follow-up in {team}",
             f"{len(leads)} open leads have had no follow-up for 14 days or more.", "high",
             numbers, [evidence("leads", ids)], ["Stalled means no follow-up for 14 days"],
             "Contacting stalled leads can recover some of them; the share is unknown",
             confidence=confidence(len(leads)), department_id=data["sales_department_id"]))
         out.proposals.append(Proposal(
-            f"sales-employee-{worst}", "sales_review", f"Review with {person['name']}",
+            f"sales-employee-{worst}-{month}", "sales_review", f"Review with {person['name']}",
             f"{person['name']} holds {len(mine)} stalled leads.", "medium",
             [metric("Calls, last quarter", person["calls"], "calls"),
              metric("Conversion rate, last quarter", person["conversion_rate"], "%"),

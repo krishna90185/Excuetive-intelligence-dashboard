@@ -41,5 +41,8 @@ def analyse(data: dict) -> Output:
              "Funding stays within this month's remaining publicity budget"],
             f"About {int(amount / data['cost_per_reach']):,} more people reached (estimate)",
             ["Reach does not guarantee leads or revenue"], confidence(len(proof[0]["record_ids"])),
-            monthly_cost=amount, extra={"budget_room": room}))
+            monthly_cost=amount, extra={
+                "budget_room": room,
+                "track": {"measure": "reach", "region": region["region"],
+                          "predicted": region["reach"] + int(amount / data["cost_per_reach"])}}))
     return out

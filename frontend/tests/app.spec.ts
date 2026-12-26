@@ -123,3 +123,23 @@ test("a sales manager cannot reach finance", async ({ page }) => {
   await page.goto("/finance");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("You do not have access");
 });
+
+test("an expired session returns to the sign-in page", async ({ page }) => {
+  await signIn(page, "md");
+  await page.evaluate(() => {
+    sessionStorage.setItem("access", "expired");
+    sessionStorage.setItem("refresh", "expired");
+  });
+  await nav(page).getByRole("link", { name: "Finance", exact: true }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("the chatbot offers a report to download", async ({ page }) => {
+  await signIn(page, "md");
+  await page.getByRole("button", { name: "Ask the dashboard" }).click();
+  await page.getByLabel("Your question").fill("download the sales report as csv");
+  await page.getByRole("button", { name: "Send" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download sales CSV" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^sales-.*\.csv$/);
+});

@@ -50,6 +50,9 @@ def _own_department(user: User, category: str, department_id: int | None) -> boo
 
 
 def may_view(user: User, category: str, department_id: int | None) -> bool:
+    # a sales manager reads training proposals for the sales department only
+    if user.role == "sales_manager" and category == "training":
+        return department_id is not None and department_id == user.department_id
     return (user.role in CATEGORY_VIEWERS.get(category, set())
             or _own_department(user, category, department_id))
 

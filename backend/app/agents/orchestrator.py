@@ -1,12 +1,13 @@
 """LangGraph workflow: five specialists, the finance challenge, then the executive agent."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.agents import executive, finance, marketing, publicity, sales, workforce
@@ -15,8 +16,17 @@ from app.agents.tools import build_server, call_tools
 from app.db.models.governance import AgentRun, Finding, Recommendation
 from app.security.permissions import ALL_AREAS
 
+log = logging.getLogger(__name__)
 SPECIALISTS = ["sales", "workforce", "finance", "marketing", "publicity"]
 AGENTS = [*SPECIALISTS, "executive"]
+LOCK_SQL = "SELECT pg_try_advisory_lock(727001)"
+UNLOCK_SQL = "SELECT pg_advisory_unlock(727001)"
+
+
+class AlreadyRunning(RuntimeError):
+    """Another process (API or scheduled worker) is running the agents."""
+
+
 ANALYSES: dict[str, Callable] = {
     "sales": sales.analyse, "workforce": workforce.analyse, "finance": finance.analyse,
     "marketing": marketing.analyse, "publicity": publicity.analyse, "executive": executive.analyse,
@@ -42,6 +52,7 @@ def _execute(db: Session, agent: str, produce: Callable[[], Output],
         for finding in output.findings:
             db.add(Finding(run_id=run.id, title=finding.title, payload=asdict(finding)))
     except Exception as error:  # one agent failing must not stop the others
+        db.rollback()  # a database error leaves the transaction unusable until rolled back
         run.status = "failed"
         run.error = f"{type(error).__name__}: {error}"[:2000]
     run.finished_at = datetime.now(UTC)
@@ -50,8 +61,10 @@ def _execute(db: Session, agent: str, produce: Callable[[], Output],
     return run, output
 
 
-def _save_proposals(db: Session, proposals: list) -> None:
+def _save_proposals(db: Session, proposals: list, failed: list) -> list:
+    """Stores the proposals and returns those still open for a decision."""
     existing = {r.payload.get("key"): r for r in db.scalars(select(Recommendation))}
+    open_ones, seen = [], set()
     for run_id, p in proposals:
         payload = {
             "key": p.key, "metrics": p.metrics, "evidence": p.evidence,
@@ -59,6 +72,7 @@ def _save_proposals(db: Session, proposals: list) -> None:
             "limitations": p.limitations, "department_id": p.department_id,
             "monthly_cost": p.monthly_cost, **p.extra,
         }
+        seen.add(p.key)
         row = existing.get(p.key)
         if row and row.status in ("approved", "rejected"):
             continue  # a person has decided; do not ask again
@@ -69,10 +83,28 @@ def _save_proposals(db: Session, proposals: list) -> None:
         row.run_id, row.category, row.title = run_id, p.category, p.title
         row.description, row.priority, row.payload = p.description, p.priority, payload
         row.confidence = p.confidence
+        open_ones.append((run_id, p))
+    # a pending proposal that its agent no longer makes is out of date
+    for row in existing.values():
+        if row.status == "pending" and row.run_id and row.payload.get("key") not in seen:
+            if db.get(AgentRun, row.run_id).agent not in failed:
+                db.delete(row)
     db.commit()
+    return open_ones
 
 
 def run_all(db: Session, llm, on_event: Callable[[dict], None] = lambda event: None) -> None:
+    engine = db.get_bind().engine
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as lock:
+        if not lock.scalar(text(LOCK_SQL)):
+            raise AlreadyRunning("The agents are already running")
+        try:
+            _run(db, llm, on_event)
+        finally:
+            lock.execute(text(UNLOCK_SQL))
+
+
+def _run(db: Session, llm, on_event: Callable[[dict], None]) -> None:
     server = build_server(db, set(ALL_AREAS))
 
     def specialist(name: str):
@@ -90,15 +122,20 @@ def run_all(db: Session, llm, on_event: Callable[[dict], None] = lambda event: N
         return node
 
     def finance_challenge(state: State) -> dict:
-        for _, proposal in state["proposals"]:
-            if proposal.monthly_cost:
-                verdict = call_tools(server, {"v": (
-                    "affordability", {"monthly_amount": proposal.monthly_cost})})["v"]
-                proposal.extra["finance_challenge"] = verdict
-                if not verdict["affordable"]:
-                    proposal.priority = "low"
-        _save_proposals(db, state["proposals"])
-        return {}
+        failed = list(state["failed"])
+        try:
+            for _, proposal in state["proposals"]:
+                if proposal.monthly_cost:
+                    verdict = call_tools(server, {"v": (
+                        "affordability", {"monthly_amount": proposal.monthly_cost})})["v"]
+                    proposal.extra["finance_challenge"] = verdict
+                    if not verdict["affordable"]:
+                        proposal.priority = "low"
+        except Exception:  # keep the proposals; the summary says the check is missing
+            log.exception("Finance challenge failed")
+            db.rollback()
+            failed.append("finance challenge")
+        return {"proposals": _save_proposals(db, state["proposals"], failed), "failed": failed}
 
     def summarise(state: State) -> dict:
         _execute(db, "executive", lambda: ANALYSES["executive"]({

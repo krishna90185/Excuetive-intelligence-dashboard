@@ -39,17 +39,35 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  let response = await send(path, init);
-  if (response.status === 401 && tokens.refresh && !path.endsWith("/auth/login")) {
+let renewing: Promise<boolean> | null = null;
+
+/** One refresh shared by every request that got a 401 at the same time. */
+function renew(): Promise<boolean> {
+  renewing ??= (async () => {
+    const used = tokens.refresh;
+    if (!used) return false;
     const renewed = await send("/api/v1/auth/refresh", {
       method: "POST",
-      body: JSON.stringify({ refresh_token: tokens.refresh }),
+      body: JSON.stringify({ refresh_token: used }),
     });
-    if (renewed.ok) {
-      tokens.set(await renewed.json());
-      response = await send(path, init);
-    } else tokens.clear();
+    if (renewed.status === 401) tokens.clear();
+    if (!renewed.ok || tokens.refresh !== used) return false; // signed out meanwhile
+    tokens.set(await renewed.json());
+    return true;
+  })().finally(() => {
+    renewing = null;
+  });
+  return renewing;
+}
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  let response = await send(path, init);
+  const signingIn = path.startsWith("/api/v1/auth/login");
+  if (response.status === 401 && !signingIn) {
+    if (await renew()) response = await send(path, init);
+    // the session has ended; a full load also drops any figures still in memory
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    else if (!tokens.refresh) window.location.assign("/login");
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);

@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models.finance import Budget, Expense, Income, Payment
+from app.db.models.finance import Budget, Company, Expense, Income, Payment
 from app.db.models.org import Department
 from app.services.metrics import Period, cash_position
 from app.services.periods import add_months, month_end
@@ -64,8 +64,12 @@ def unusual_spending(db: Session, period: Period) -> list[dict]:
     flags = []
     month = period.start.replace(day=1)
     categories = list(db.scalars(select(Expense.category).distinct().order_by(Expense.category)))
+    opened = db.scalar(select(Company.opening_date))
     while month <= period.end:
         history = [add_months(month, -i) for i in range(UNUSUAL_HISTORY_MONTHS, 0, -1)]
+        if opened and history[0] < opened.replace(day=1):
+            month = add_months(month, 1)  # not enough history to say what is usual
+            continue
         for category in categories:
             values = monthly_series(db, Expense.expense_date, Expense.amount, [*history, month],
                                     Expense.category == category)

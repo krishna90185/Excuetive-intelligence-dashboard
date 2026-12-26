@@ -86,7 +86,11 @@ export default function RecommendationsPage() {
                 <b>Predicted against actual</b> ({r.outcome.metric}): before {num(r.outcome.baseline)}, predicted {num(r.outcome.predicted)}, actual {num(r.outcome.actual)}.
               </p>
             )}
-            {r.status === "approved" && !r.outcome && <p className="text-neutral-500">Outcome: awaiting data.</p>}
+            {r.status === "approved" && !r.outcome && (
+              <p className="text-neutral-500">
+                {r.tracked ? "Outcome: awaiting a full month of data after approval." : "Outcome: this proposal has no measure to compare."}
+              </p>
+            )}
             {r.decisions.map((d) => (
               <p key={d.at} className="text-xs text-neutral-500">{d.decision} by {d.by} on {d.at.slice(0, 10)}{d.note ? `: ${d.note}` : ""}</p>
             ))}

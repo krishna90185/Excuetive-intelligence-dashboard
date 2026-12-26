@@ -3,11 +3,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.common import as_of, metric_json, period_json, period_params, plain
-from app.db.models.finance import Expense, Income
+from app.db.models.finance import Company, Expense, Income
 from app.db.models.governance import Recommendation
-from app.db.models.org import User
+from app.db.models.org import Department, User
 from app.db.session import get_session
-from app.security.deps import require
+from app.security.deps import department_scope, require
 from app.security.permissions import areas, may_view
 from app.services import finance, metrics, sales, workforce
 from app.services.alerts import alerts_for
@@ -25,19 +25,24 @@ def overview(period: metrics.Period = Depends(period_params),
     allowed = areas(user)
     before = previous(period)
     commercial = bool(allowed & {"finance", "sales", "marketing"})
-    functions = {"active_employees": metrics.active_employees,
-                 "calls_made": metrics.calls_made, "conversion_rate": metrics.conversion_rate}
+    scope = department_scope(user)
+    opened = db.scalars(select(Company.opening_date)).one()
+    comparable = before.start >= opened
+    functions = {"active_employees": lambda db, p: metrics.active_employees(db, p, scope)}
+    if scope is None or db.get(Department, scope).code == "SALES":
+        functions |= {"calls_made": metrics.calls_made, "conversion_rate": metrics.conversion_rate}
     if commercial:
         functions = {"revenue": metrics.revenue, **functions}
     if "finance" in allowed:
         functions["total_spend"] = metrics.total_spend
     kpis = {}
     for name, function in functions.items():
-        current, earlier = function(db, period), function(db, before)
+        current = function(db, period)
+        earlier = function(db, before) if comparable else None
         change = None
-        if current.value is not None and earlier.value:
+        if current.value is not None and earlier and earlier.value:
             change = round(float((current.value - earlier.value) / earlier.value * 100), 1)
-        kpis[name] = {**metric_json(current), "previous": plain(earlier.value),
+        kpis[name] = {**metric_json(current), "previous": plain(earlier.value) if earlier else None,
                       "change_percent": change}
 
     end_month = period.end.replace(day=1)
@@ -58,8 +63,8 @@ def overview(period: metrics.Period = Depends(period_params),
         if may_view(user, r.category, r.payload.get("department_id"))
     ]
     recommendations.sort(key=lambda r: (PRIORITY[r.priority], r.id))
-    alerts = alerts_for(db, as_of(db), allowed)
-    rows = workforce.employees(db, period)
+    alerts = alerts_for(db, as_of(db), allowed, scope)
+    rows = workforce.employees(db, period, scope)
     spent = {}
     if "finance" in allowed:
         for line in finance.budget_variance(db, period):
@@ -74,7 +79,8 @@ def overview(period: metrics.Period = Depends(period_params),
         departments.append(item)
     return {
         "departments": departments,
-        "period": period_json(period), "comparison_period": period_json(before),
+        "period": period_json(period),
+        "comparison_period": period_json(before) if comparable else None,
         "kpis": kpis, "open_alerts": len(alerts), "alerts": alerts, "trend": trend,
         "regions": plain(sales.conversion_by_region(db, period)) if commercial else [],
         "recommendations": [

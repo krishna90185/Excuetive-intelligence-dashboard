@@ -29,7 +29,7 @@ def analyse(data: dict) -> Output:
         out.findings.append(Finding(f"{group['name']} is overloaded", detail, numbers, proof,
                                     confidence=confidence(group["people"] * 10)))
         out.proposals.append(Proposal(
-            f"workload-{group['name']}", "workforce_review",
+            f"workload-{group['name']}-{data['month'][:7]}", "workforce_review",
             f"Rebalance work in {group['name']}", detail, "medium", numbers, proof,
             ["Open tasks at month end show current load"],
             "Shorter queues and fewer late tasks",
@@ -41,7 +41,7 @@ def analyse(data: dict) -> Output:
         load_after = round(group["open_tasks_per_person"] * group["people"]
                            / (group["people"] + extra), 1)
         out.proposals.append(Proposal(
-            f"hiring-{group['name']}", "hiring",
+            f"hiring-{group['name']}-{data['month'][:7]}", "hiring",
             f"Hire {extra} for {group['name']}",
             f"{detail} {extra} more people would bring it near 1.5 times average.", "medium",
             numbers, proof,
@@ -62,7 +62,7 @@ def analyse(data: dict) -> Output:
         for person in people:
             if person["tasks_due"] >= 8 and person["on_time_rate"] <= mean - 30:
                 out.proposals.append(Proposal(
-                    f"training-{person['employee_id']}", "training",
+                    f"training-{person['employee_id']}-{data['month'][:7]}", "training",
                     f"Offer task-planning support to {person['name']}",
                     f"{person['on_time_rate']}% of tasks were on time against a department "
                     f"average of {round(mean, 1)}%.", "low",

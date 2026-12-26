@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import threading
+from collections.abc import Callable
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, WebSocket
 from sqlalchemy import select
@@ -92,32 +93,59 @@ def run_agents(tasks: BackgroundTasks, user: User = Depends(require("audit")),
                db: Session = Depends(get_session), runner=Depends(get_runner)) -> dict:
     if not _running.acquire(blocking=False):
         raise HTTPException(409, "Agents are already running")
-    audit(db, user.id, "agents_run", "agents")
-    tasks.add_task(runner)
+    try:
+        audit(db, user.id, "agents_run", "agents")
+        tasks.add_task(runner)
+    except Exception:
+        _running.release()
+        raise
     return {"status": "started"}
 
 
+def socket_allowed() -> Callable[[str], bool]:
+    """A check that opens its own short session: a socket lives far too long to hold one."""
+    def check(token: str) -> bool:
+        user_id = read_token(token, "access")
+        if not user_id:
+            return False
+        with Session(get_engine()) as db:
+            user = db.get(User, user_id)
+            return bool(user and user.active and "agents" in areas(user))
+
+    return check
+
+
 @router.websocket("/ws")
-async def live_updates(socket: WebSocket, db: Session = Depends(get_session)) -> None:
+async def live_updates(socket: WebSocket, allowed=Depends(socket_allowed)) -> None:
     """The client sends its access token as the first message, so it stays out of URLs."""
     await socket.accept()
     try:
         token = await asyncio.wait_for(socket.receive_text(), timeout=10)
     except (TimeoutError, WebSocketDisconnect):
         return
-    user_id = read_token(token, "access")
-    user = db.get(User, user_id) if user_id else None
-    if not user or not user.active or "agents" not in areas(user):
+    if not allowed(token):
         await socket.close(code=4401)
         return
     listener = events.subscribe()
+    incoming = asyncio.create_task(socket.receive())  # the only way to notice a client leaving
     try:
         await socket.send_json({"type": "ready"})
         while True:
-            await socket.send_json(await listener[1].get())
+            event = asyncio.create_task(listener[1].get())
+            done, _ = await asyncio.wait({event, incoming}, return_when=asyncio.FIRST_COMPLETED)
+            if incoming in done:
+                if incoming.result()["type"] == "websocket.disconnect":
+                    event.cancel()
+                    break
+                incoming = asyncio.create_task(socket.receive())
+            if event in done:
+                await socket.send_json(event.result())
+            else:
+                event.cancel()
     except WebSocketDisconnect:
         pass
     except RuntimeError:  # socket closed while sending
         pass
     finally:
+        incoming.cancel()
         events.unsubscribe(listener)

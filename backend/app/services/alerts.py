@@ -13,7 +13,8 @@ MIN_CLOSED = 20
 SUDDEN_CHANGE = 0.3
 
 
-def alerts_for(db: Session, as_of: date, allowed: set[str]) -> list[dict]:
+def alerts_for(db: Session, as_of: date, allowed: set[str],
+               department_id: int | None = None) -> list[dict]:
     """Looks at the last complete month against the six months before it."""
     this_month = as_of.replace(day=1)
     last = add_months(this_month, -1)
@@ -52,6 +53,8 @@ def alerts_for(db: Session, as_of: date, allowed: set[str]) -> list[dict]:
                   "Open with no follow-up for 14 days or more")
     if "workforce" in allowed:
         for group in workforce.groups(workforce.employees(db, month)):
+            if department_id is not None and group["department_id"] != department_id:
+                continue
             if (group["workload_ratio"] or 0) >= 1.8:
                 alert("workforce", "medium", f"{group['name']} is overloaded",
                       f"{group['open_tasks_per_person']} open tasks per person, "

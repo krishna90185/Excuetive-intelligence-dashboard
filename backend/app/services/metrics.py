@@ -90,15 +90,18 @@ def active_employees(db: Session, period: Period, department_id: int | None = No
         [Evidence("employees", ids)])
 
 
-def calls_made(db: Session, period: Period, team_id: int | None = None) -> MetricResult:
+def calls_made(db: Session, period: Period, team_id: int | None = None,
+               region_id: int | None = None) -> MetricResult:
     start, end = period.bounds()
     query = select(Call.id).where(Call.called_at >= start, Call.called_at < end)
     if team_id is not None:
         query = query.join(Employee, Employee.id == Call.employee_id).where(
             Employee.team_id == team_id)
+    if region_id is not None:
+        query = query.join(Lead, Lead.id == Call.lead_id).where(Lead.region_id == region_id)
     ids = list(db.scalars(query.order_by(Call.id)))
     return MetricResult(
-        Decimal(len(ids)), "calls", period, _filters(team_id=team_id),
+        Decimal(len(ids)), "calls", period, _filters(team_id=team_id, region_id=region_id),
         "Calls placed on Kolkata calendar days in the period", [Evidence("calls", ids)])
 
 

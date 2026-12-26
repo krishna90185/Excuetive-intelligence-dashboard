@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.governance import Recommendation
-from app.db.models.org import User
+from app.db.models.org import Department, User
+from app.security.deps import department_scope
 from app.security.permissions import areas, may_view
 from app.services import finance, marketing, metrics, publicity, sales, workforce
 from app.services.metrics import Period
@@ -35,10 +36,13 @@ def _table(title: str, rows: list[dict], columns: list[tuple[str, str]]) -> Sect
 
 def build(db: Session, kind: str, period: Period, user: User, as_of: date) -> list[Section]:
     allowed = areas(user)
+    department_id = department_scope(user)
     if kind == "overview":
-        functions = [("Calls made", metrics.calls_made),
-                     ("Active employees", metrics.active_employees),
-                     ("Conversion rate %", metrics.conversion_rate)]
+        functions = [("Active employees",
+                      lambda db, p: metrics.active_employees(db, p, department_id))]
+        if department_id is None or db.get(Department, department_id).code == "SALES":
+            functions += [("Calls made", metrics.calls_made),
+                          ("Conversion rate %", metrics.conversion_rate)]
         if allowed & {"finance", "sales", "marketing"}:
             functions.insert(0, ("Revenue INR", metrics.revenue))
         if "finance" in allowed:
@@ -58,8 +62,7 @@ def build(db: Session, kind: str, period: Period, user: User, as_of: date) -> li
                 ("conversion_rate", "Conversion %"), ("revenue", "Revenue INR")]))
         return sections
     if kind == "workforce":
-        own = user.department_id if user.role == "department_manager" else None
-        return [_table("People", workforce.employees(db, period, own), [
+        return [_table("People", workforce.employees(db, period, department_id), [
             ("name", "Employee"), ("department", "Department"),
             ("attendance_rate", "Attendance %"), ("on_time_rate", "On time %"),
             ("open_tasks", "Open tasks")])]

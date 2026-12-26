@@ -1,6 +1,7 @@
 """The language model writes explanations. It never calculates a figure."""
 
 import logging
+import re
 from functools import lru_cache
 
 from app.core.config import get_settings
@@ -43,3 +44,12 @@ def get_llm() -> NullLLM | GeminiLLM:
     if not settings.gemini_api_key:
         return NullLLM()
     return GeminiLLM(settings.gemini_api_key, settings.gemini_model or "gemini-flash-latest")
+
+
+def _numbers(text: str) -> set[float]:
+    return {float(n) for n in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d)", "", text))}
+
+
+def grounded(reply: str, facts: str) -> bool:
+    """True when the reply states no number that the facts do not."""
+    return _numbers(reply) <= _numbers(facts)

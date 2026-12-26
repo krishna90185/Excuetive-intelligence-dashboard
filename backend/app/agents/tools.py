@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.v1.common import as_of, plain
 from app.db.models.org import Department
 from app.services import documents, finance, marketing, publicity, sales, workforce
-from app.services.metrics import Period, revenue
+from app.services.metrics import Period, conversion_rate, revenue
 from app.services.periods import add_months, month_end
 
 TOOL_AREAS = {
@@ -41,10 +41,13 @@ def build_server(db: Session, allowed: set[str]) -> MCPServer:
     async def sales_overview() -> dict:
         """Funnel, teams, regional conversion, stalled leads and sales people."""
         today, month, history, quarter, _ = _windows(db)
+        regions = sales.conversion_by_region(db, month)
         return plain({
+            "closed_lead_ids": {r["code"]: conversion_rate(db, month, r["region_id"])
+                                .evidence[0].record_ids for r in regions},
             "month": month.start, "funnel": sales.funnel(db, month),
             "teams": sales.teams(db, month),
-            "regions": sales.conversion_by_region(db, month),
+            "regions": regions,
             "regions_before": sales.conversion_by_region(db, history),
             "loss_reasons": sales.loss_reasons(db, month),
             "stalled": sales.stalled(db, today),

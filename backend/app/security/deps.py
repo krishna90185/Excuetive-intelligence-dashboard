@@ -34,6 +34,15 @@ def audit(db: Session, user_id: int | None, action: str, entity: str,
     db.commit()
 
 
+def department_scope(user: User) -> int | None:
+    """The one department a department manager is limited to; None means no limit."""
+    if user.role != "department_manager":
+        return None
+    if user.department_id is None:
+        raise HTTPException(403, "Your account has no department yet")
+    return user.department_id
+
+
 def require(area: str) -> Callable[..., User]:
     def check(user: User = Depends(current_user), db: Session = Depends(get_session)) -> User:
         if area not in areas(user):

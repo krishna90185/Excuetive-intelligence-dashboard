@@ -1,9 +1,10 @@
 """Simulator, chat, forecasts and reports."""
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.api.v1.common import as_of, period_params
@@ -25,9 +26,27 @@ class Scenario(BaseModel):
     proposed_monthly_budget: float | None = Field(None, ge=0, le=1_000_000_000)
 
 
+class Filters(BaseModel):
+    region: Literal["NORTH", "SOUTH", "EAST", "WEST", "AE", "SG", "GB", ""] | None = None
+    start: date | None = Field(None, alias="from")
+    end: date | None = Field(None, alias="to")
+
+
+class Context(BaseModel):
+    """What the browser says is on screen. Unknown views are ignored."""
+
+    view: str | None = None
+    filters: Filters = Field(default_factory=Filters)
+
+    @field_validator("view")
+    @classmethod
+    def known_view(cls, view: str | None) -> str | None:
+        return view if view in navigator.VIEW_AREA else None
+
+
 class Chat(BaseModel):
     message: str = Field(min_length=1, max_length=500)
-    context: dict = Field(default_factory=dict)
+    context: Context = Field(default_factory=Context)
 
 
 @router.get("/simulator/channels", tags=["simulator"])
@@ -48,8 +67,10 @@ def simulate(body: Scenario, user: User = Depends(require("marketing_spend")),
 @router.post("/chat", tags=["chat"])
 def chat(body: Chat, user: User = Depends(current_user), db: Session = Depends(get_session),
          llm=Depends(get_llm)) -> dict:
+    context = body.context.model_dump(mode="json", by_alias=True)
+    context["filters"] = {k: v for k, v in context["filters"].items() if v}
     try:
-        result = navigator.answer(db, user, llm, body.message, body.context)
+        result = navigator.answer(db, user, llm, body.message, context)
     except ValueError as error:  # malformed dates in the context sent back by a client
         raise HTTPException(422, "That filter is not valid") from error
     audit(db, user.id, "chat", "chat", view=result["view"])

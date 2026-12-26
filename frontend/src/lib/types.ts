@@ -26,5 +26,6 @@ export type Recommendation = {
   review: { strengths?: string[]; gaps?: string[]; next_actions?: string[] } | null;
   outcome: { metric: string; baseline: number; predicted: number; actual: number } | null;
   can_decide: boolean;
+  tracked: boolean;
   decisions: { decision: string; by: string; at: string; note: string | null }[];
 };

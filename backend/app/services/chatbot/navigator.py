@@ -13,9 +13,20 @@ from app.db.models.finance import Company
 from app.db.models.governance import Recommendation
 from app.db.models.org import User
 from app.db.models.sales import Region
+from app.security.deps import department_scope
 from app.security.permissions import areas, may_view
-from app.services import documents, finance, marketing, metrics, publicity, sales, workforce
-from app.services.chatbot.intent import Intent, parse
+from app.services import (
+    documents,
+    finance,
+    marketing,
+    metrics,
+    publicity,
+    reports,
+    sales,
+    workforce,
+)
+from app.services.chatbot.intent import REGION_CODES, Intent, parse
+from app.services.llm import grounded
 from app.services.metrics import Period
 
 VIEW_AREA = {
@@ -23,6 +34,21 @@ VIEW_AREA = {
     "/marketing": "marketing", "/regions": "marketing", "/publicity": "publicity",
     "/simulator": "marketing_spend", "/agents": "agents", "/audit": "audit",
     "/recommendations": "overview", "/reports": "overview",
+}
+REGION_VIEWS = {"/sales", "/marketing", "/regions"}  # screens that can filter by region
+EXPLAIN = {
+    "/": "The overview shows headline figures with their change, monthly revenue and spend, "
+         "alerts and proposals waiting for a decision.",
+    "/sales": "The funnel chart counts leads created in the period and how far they have got: "
+              "contacted, qualified, won. The tables break this down by team.",
+    "/workforce": "The chart compares open tasks per person across teams; attendance and on-time "
+                  "completion are beside it.",
+    "/finance": "The charts show spend by category and net cash flow; the dashed line is an "
+                "estimate.",
+    "/marketing": "The charts show revenue and share of spend by channel, credited to the "
+                  "campaign recorded on each lead.",
+    "/regions": "Each circle is a market; its area shows attributed revenue.",
+    "/publicity": "The chart compares brand reach with its target in each market.",
 }
 NAMES = {"/": "overview", "/regions": "regional map", "/simulator": "what-if simulator"}
 
@@ -34,6 +60,7 @@ class State(TypedDict, total=False):
     facts: list[str]
     evidence: list[dict]
     refused: bool
+    download: dict | None
     used_llm: bool
     answer: str
 
@@ -56,6 +83,7 @@ def _ask_model(llm, message: str, today: date) -> dict:
 
 def _gather(db: Session, user: User, intent: Intent, today: date) -> tuple[list, list]:
     allowed = areas(user)
+    scope = department_scope(user)
     period = Period(intent.start or today.replace(day=1), intent.end or today)
     region = db.scalars(select(Region).where(Region.code == intent.region)).first() \
         if intent.region else None
@@ -66,7 +94,12 @@ def _gather(db: Session, user: User, intent: Intent, today: date) -> tuple[list,
     if period.end < company.opening_date or period.start > company.as_of_date:
         return [f"There is no data for {when}. Records run from "
                 f"{company.opening_date:%b %Y} to {company.as_of_date:%d %b %Y}."], []
+    period = Period(max(period.start, company.opening_date), min(period.end, company.as_of_date))
     facts, proof = [], []
+    if region and intent.view not in REGION_VIEWS:
+        facts.append(f"{NAMES.get(intent.view, intent.view.strip('/')).capitalize()} figures are "
+                     "not split by region.")
+        region, region_id, where = None, None, ""
 
     def cite(source: str, ids: list[int]) -> None:
         proof.append({"source": source, "record_count": len(ids), "record_ids": ids[:20]})
@@ -122,8 +155,7 @@ def _gather(db: Session, user: User, intent: Intent, today: date) -> tuple[list,
             facts.append(flag["explanation"] + f" ({flag['month']:%B %Y}).")
             cite("expenses", flag["record_ids"])
     elif view == "/workforce":
-        own = user.department_id if user.role == "department_manager" else None
-        rows = workforce.employees(db, period, own)
+        rows = workforce.employees(db, period, scope)
         groups = sorted(workforce.groups(rows), key=lambda g: -(g["workload_ratio"] or 0))
         facts.append(f"Workforce, {when}: {len(rows)} people. Heaviest load: {groups[0]['name']} "
                      f"with {groups[0]['open_tasks_per_person']} open tasks per person.")
@@ -155,15 +187,31 @@ def _gather(db: Session, user: User, intent: Intent, today: date) -> tuple[list,
             if may_view(user, r.category, r.payload.get("department_id"))]
         facts.append(f"{len(rows)} recommendations are waiting for a decision.")
         cite("recommendations", [r.id for r in rows])
+    elif view == "/" and scope is not None:
+        rows = workforce.employees(db, period, scope)
+        facts.append(f"Overview, {when}: {len(rows)} people in your department.")
+        cite("employees", [r["employee_id"] for r in rows])
     elif view == "/":
         conversion = metrics.conversion_rate(db, period, region_id)
         facts.append(f"Overview{where}, {when}: conversion rate "
                      f"{conversion.value if conversion.value is not None else 'not available'}%, "
-                     f"{metrics.calls_made(db, period).value:,} calls.")
+                     f"{metrics.calls_made(db, period, region_id=region_id).value:,} calls.")
         cite("leads", conversion.evidence[0].record_ids)
     else:
         facts.append(f"Opening {NAMES.get(view, view.strip('/'))}.")
     return facts, proof
+
+
+def _offer_report(user: User, message: str) -> State:
+    text = message.lower()
+    kind = next((k for k in reports.KINDS if k.rstrip("s") in text), None)
+    if kind is None:
+        return {"facts": ["Choose a report on this screen."], "evidence": []}
+    if reports.KINDS[kind] not in areas(user):
+        return {"refused": True, "facts": [], "evidence": []}
+    file_format = "csv" if "csv" in text else "pdf"
+    return {"facts": [f"Your {kind} report ({file_format.upper()}) is ready to download."],
+            "evidence": [], "download": {"kind": kind, "format": file_format}}
 
 
 def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
@@ -176,7 +224,14 @@ def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
             guess = _ask_model(llm, message, today)
             if guess.get("view") in VIEW_AREA:
                 intent.view, used = guess["view"], True
-                intent.region = intent.region or guess.get("region")
+                if guess.get("region") in REGION_CODES:
+                    intent.region = intent.region or guess["region"]
+        # the overview has no region filter, so a regional question goes to a screen that has one
+        if intent.view == "/" and intent.region:
+            for view in ("/regions", "/sales"):
+                if VIEW_AREA[view] in areas(user):
+                    intent.view = view
+                    break
         return {"intent": intent, "used_llm": used}
 
     def check(state: State) -> State:
@@ -197,10 +252,14 @@ def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
             return {"facts": ["I could not tell which view you mean. Try “sales”, “finance”, "
                               "“marketing” or “why did conversions fall last month?”."],
                     "evidence": []}
+        if intent.view == "/reports":
+            return _offer_report(user, message)
         try:
             facts, proof = _gather(db, user, intent, today)
         except PermissionError:
             return {"refused": True, "facts": [], "evidence": []}
+        if intent.question == "explain" and intent.view in EXPLAIN:
+            facts = [EXPLAIN[intent.view], *facts]
         return {"facts": facts, "evidence": proof}
 
     def compose(state: State) -> State:
@@ -211,7 +270,7 @@ def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
             rephrased = llm.generate(
                 "Answer the question in at most four sentences using ONLY these facts. Do not add "
                 f"numbers or causes.\nQuestion: {message!r}\nFacts: {text}")
-            if rephrased:
+            if rephrased and grounded(rephrased, f"{text} {message}"):
                 return {"answer": rephrased, "used_llm": True}
         return {"answer": text}
 
@@ -227,10 +286,11 @@ def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
 
     intent = final["intent"]
     filters = {}
-    if intent.region:
+    if intent.region and intent.view in REGION_VIEWS:
         filters["region"] = intent.region
     if intent.start:
         filters.update({"from": intent.start.isoformat(), "to": intent.end.isoformat()})
     return {"view": None if final["refused"] else intent.view, "filters": filters,
             "answer": final["answer"], "facts": final.get("facts", []),
-            "evidence": final.get("evidence", []), "used_llm": final["used_llm"]}
+            "evidence": final.get("evidence", []), "used_llm": final["used_llm"],
+            "download": final.get("download")}

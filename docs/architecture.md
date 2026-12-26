@@ -7,7 +7,8 @@ Browser ── Next.js (frontend) ── HTTP /api/v1 and WebSocket ── FastA
                                                                  └── Agents (LangGraph, MCP tools, Gemini)
 ```
 
-The API, agents and WebSocket parts past the health routes arrive in later phases.
+A `worker` container runs the agents daily at 07:00 IST. Live agent status travels over a WebSocket
+from the single backend process, so worker runs do not push live updates.
 
 ## Module boundaries
 

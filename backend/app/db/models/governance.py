@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +35,7 @@ class Recommendation(Base):
     __table_args__ = (
         one_of("status", "pending", "approved", "rejected", "deferred"),
         one_of("priority", "high", "medium", "low"),
+        Index("uq_recommendations_key", text("(payload->>'key')"), unique=True),
     )
     run_id: Mapped[int | None] = mapped_column(ForeignKey("agent_runs.id"), index=True)
     category: Mapped[str] = mapped_column(String(30), index=True)

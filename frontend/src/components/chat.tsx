@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { apiPost } from "@/lib/api";
+import { apiDownload, apiPost } from "@/lib/api";
 
 type Reply = {
   view: string | null;
@@ -11,6 +11,7 @@ type Reply = {
   answer: string;
   evidence: { source: string; record_count: number }[];
   used_llm: boolean;
+  download: { kind: string; format: string } | null;
 };
 type Turn = { question: string; reply?: Reply; error?: string };
 
@@ -46,6 +47,14 @@ export function Chat() {
     }
   }
 
+  function downloadReport(reply: Reply) {
+    const { kind, format } = reply.download!;
+    const query = new URLSearchParams({ ...reply.filters, format });
+    apiDownload(`/api/v1/reports/${kind}?${query}`).catch((error) =>
+      setTurns((t) => [...t, { question: "Download", error: (error as Error).message }]),
+    );
+  }
+
   if (!open)
     return (
       <button className="btn fixed right-4 bottom-4 z-20" onClick={() => setOpen(true)}>
@@ -64,6 +73,11 @@ export function Chat() {
           <div key={i}>
             <p className="font-medium">{turn.question}</p>
             <p>{turn.reply?.answer ?? turn.error}</p>
+            {turn.reply?.download && (
+              <button className="btn-light mt-1" onClick={() => downloadReport(turn.reply!)}>
+                Download {turn.reply.download.kind} {turn.reply.download.format.toUpperCase()}
+              </button>
+            )}
             {turn.reply && turn.reply.evidence.length > 0 && (
               <p className="text-xs text-neutral-500">
                 Evidence: {turn.reply.evidence.map((e) => `${e.record_count} ${e.source}`).join(", ")}

@@ -10,7 +10,8 @@ from app.db.models.governance import Decision, Recommendation
 from app.db.models.org import User
 from app.db.session import get_session
 from app.security.deps import audit, current_user
-from app.security.permissions import may_decide, may_view
+from app.security.permissions import areas, may_decide, may_view
+from app.services import outcomes
 
 router = APIRouter(prefix="/recommendations", tags=["recommendations"])
 
@@ -22,12 +23,23 @@ class DecisionIn(BaseModel):
     note: str | None = Field(None, max_length=1000)
 
 
+def _challenge(payload: dict, user: User) -> dict | None:
+    """The verdict is for everyone who sees the proposal; the company's cash is not."""
+    full = payload.get("finance_challenge")
+    if not full or "finance" in areas(user):
+        return full
+    return {"affordable": full["affordable"], "rule": full["rule"]}
+
+
 def _json(db: Session, row: Recommendation, user: User) -> dict:
     payload = row.payload
     history = db.execute(
         select(Decision, User.email).join(User, User.id == Decision.user_id)
         .where(Decision.recommendation_id == row.id).order_by(Decision.id)).all()
+    approved = next((d for d, _ in reversed(history) if d.decision == "approved"), None)
     outcome = payload.get("outcome")
+    if not outcome and row.status == "approved" and payload.get("track") and approved:
+        outcome = outcomes.measured(db, payload["track"], approved.decided_at.date())
     return plain({
         "id": row.id, "category": row.category, "title": row.title,
         "description": row.description, "priority": row.priority, "status": row.status,
@@ -37,10 +49,11 @@ def _json(db: Session, row: Recommendation, user: User) -> dict:
         "limitations": payload.get("limitations", []),
         "expected_impact": payload.get("expected_impact"),
         "monthly_cost": payload.get("monthly_cost"),
-        "finance_challenge": payload.get("finance_challenge"),
+        "finance_challenge": _challenge(payload, user),
         "review": {k: payload[k] for k in ("strengths", "gaps", "next_actions") if k in payload}
         or None,
         "outcome": outcome,
+        "tracked": bool(payload.get("track") or payload.get("outcome")),
         "can_decide": row.status in ("pending", "deferred")
         and may_decide(user, row.category, payload.get("department_id")),
         "decisions": [{"decision": d.decision, "by": email, "at": d.decided_at, "note": d.note}

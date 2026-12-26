@@ -25,12 +25,19 @@ def period_params(
     to: date | None = None,
     db: Session = Depends(get_session),
 ) -> Period:
-    """Defaults to the month of the data's as-of date, up to that date."""
-    end = to or as_of(db)
-    try:
-        return Period(from_ or end.replace(day=1), end)
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
+    """Defaults to the month of the data's as-of date, up to that date.
+
+    A period that only partly overlaps the records is cut to them.
+    """
+    today = as_of(db)
+    opened = db.scalars(select(Company.opening_date)).one()
+    end = to or today
+    start = from_ or end.replace(day=1)
+    if start > end:
+        raise HTTPException(422, "The period start is after its end")
+    if end < opened or start > today:
+        raise HTTPException(422, f"No data for that period. Records run from {opened} to {today}.")
+    return Period(max(start, opened), min(end, today))
 
 
 def plain(value):

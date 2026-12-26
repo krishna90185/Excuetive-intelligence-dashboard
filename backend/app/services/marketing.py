@@ -73,13 +73,14 @@ def percent_of(part: Decimal, whole: Decimal) -> float | None:
     return round(float(part / whole * 100), 1) if whole else None
 
 
-def unattributed(db: Session, period: Period) -> dict:
+def unattributed(db: Session, period: Period, region_id: int | None = None) -> dict:
+    here = [Lead.region_id == region_id] if region_id is not None else []
     leads = db.scalar(select(func.count(Lead.id)).where(
-        Lead.campaign_id.is_(None), Lead.created_on.between(period.start, period.end)))
+        Lead.campaign_id.is_(None), Lead.created_on.between(period.start, period.end), *here))
     revenue = db.scalar(select(func.coalesce(func.sum(Deal.amount), 0))
                         .join(Lead, Lead.id == Deal.lead_id)
                         .where(Lead.campaign_id.is_(None),
-                               Deal.won_on.between(period.start, period.end)))
+                               Deal.won_on.between(period.start, period.end), *here))
     return {"leads": leads, "revenue": revenue}
 
 

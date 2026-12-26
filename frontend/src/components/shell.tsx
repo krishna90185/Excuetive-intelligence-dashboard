@@ -50,15 +50,22 @@ export function useFilters() {
 }
 
 function Filters() {
-  const { from, to, set } = useFilters();
+  const { from, to, region, set } = useFilters();
+  // while a year is being typed the input reports dates such as 0002-01-01
+  const usable = (value: string) => value === "" || (value >= "2025-01-01" && value <= "2026-12-26");
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <label>
-        From <input type="date" className="input" min="2025-01-01" max="2026-12-26" value={from} onChange={(e) => set({ from: e.target.value })} />
+        From <input type="date" className="input" min="2025-01-01" max="2026-12-26" value={from} onChange={(e) => usable(e.target.value) && set({ from: e.target.value })} />
       </label>
       <label>
-        To <input type="date" className="input" min="2025-01-01" max="2026-12-26" value={to} onChange={(e) => set({ to: e.target.value })} />
+        To <input type="date" className="input" min="2025-01-01" max="2026-12-26" value={to} onChange={(e) => usable(e.target.value) && set({ to: e.target.value })} />
       </label>
+      {region && (
+        <button className="btn-light" onClick={() => set({ region: "" })}>
+          Region: {region} ✕
+        </button>
+      )}
       {!from && !to && <span className="text-neutral-500">Showing 1–26 December 2026</span>}
     </div>
   );

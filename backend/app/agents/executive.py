@@ -3,6 +3,7 @@
 import json
 
 from app.agents.base import Finding, Output
+from app.services.llm import grounded
 
 PRIORITY = {"high": 0, "medium": 1, "low": 2}
 
@@ -20,10 +21,13 @@ def analyse(data: dict) -> Output:
                else "No major problem was found.")
     if failed:
         summary += f" Incomplete: the {', '.join(failed)} agent failed."
+    facts = json.dumps([{"title": f.title, "detail": f.detail} for f in data["findings"]])
     narrative = data["llm"].generate(
         "You brief a Managing Director. In at most five sentences, summarise ONLY these facts. "
         "Do not add numbers or causes that are not listed.\n"
-        + json.dumps([{"title": f.title, "detail": f.detail} for f in data["findings"]]))
+        + facts)
+    if narrative and not grounded(narrative, facts):
+        narrative = None
     out = Output()
     out.findings.append(Finding(
         "Executive summary", narrative or summary,

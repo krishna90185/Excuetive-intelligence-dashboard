@@ -13,6 +13,7 @@ REGION_WORDS = {
     "emirates": "AE", "dubai": "AE", "singapore": "SG", "uk": "GB", "united kingdom": "GB",
     "britain": "GB",
 }
+REGION_CODES = frozenset(REGION_WORDS.values())
 # checked in order: the more specific views first
 POLICY = r"\bpolicy\b|privacy|monitored|monitoring"
 VIEW_PATTERNS = [
