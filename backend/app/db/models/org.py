@@ -26,6 +26,7 @@ class Department(Base):
 class Team(Base):
     __tablename__ = "teams"
     department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"), index=True)
+    region_id: Mapped[int | None] = mapped_column(ForeignKey("regions.id"), index=True)
     name: Mapped[str]
 
 
