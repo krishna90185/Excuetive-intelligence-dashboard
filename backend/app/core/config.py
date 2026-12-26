@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://eid:eid@localhost:5433/eid"
+    database_url: str = "postgresql+psycopg://eid@localhost:5440/eid"
     redis_url: str = "redis://localhost:6379/0"
     gemini_api_key: str | None = None
     gemini_model: str | None = None
