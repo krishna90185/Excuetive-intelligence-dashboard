@@ -57,7 +57,7 @@ export default function OverviewPage() {
           </Kpis>
           <div className="grid gap-4 lg:grid-cols-2">
             {trend?.some((t) => t.revenue != null) && (
-              <Card title="Monthly revenue and spend (INR, actual)">
+              <Card title="Monthly revenue and spend (INR, actual; the latest month is part-complete)">
                 <Lines data={trend} x="month" series={[{ key: "revenue", label: "Revenue" }, ...(trend.some((t) => t.spend != null) ? [{ key: "spend", label: "Spend" }] : [])]} />
               </Card>
             )}

@@ -50,3 +50,12 @@ def test_west_team_is_overloaded(data):
     west_people = [e["id"] for e in data["employees"] if e["team_id"] in west]
     west_mean = sum(open_tasks[i] for i in west_people) / len(west_people)
     assert west_mean >= 1.8 * sum(open_tasks.values()) / len(data["employees"])
+
+
+def test_calls_do_not_pile_up_in_the_current_month(data):
+    def calls(month):
+        return sum(1 for c in data["calls"]
+                   if (c["called_at"].year, c["called_at"].month) == (2026, month)
+                   and c["called_at"].day <= AS_OF.day)
+
+    assert 0.8 <= calls(12) / calls(11) <= 1.2

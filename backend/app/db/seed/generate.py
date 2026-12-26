@@ -232,8 +232,12 @@ class Builder:
             lost_reason=rng.choice(LOST_REASONS) if status == "lost" else None,
         )
         last_contact = closed_on or min(created + timedelta(days=40), AS_OF)
+        # calls are spread over the lead's whole expected life; those after today have not happened
+        expected_end = closed_on or created + timedelta(days=40)
         for number in range(rng.randint(2, 8)):
-            day = workday(rng, created, last_contact)
+            day = workday(rng, created, expected_end)
+            if day > AS_OF:
+                continue
             connected = rng.random() < 0.6
             moment = datetime.combine(day, time(rng.randint(9, 18), rng.randrange(60)), tzinfo=IST)
             self.add(

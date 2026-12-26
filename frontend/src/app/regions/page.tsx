@@ -27,7 +27,7 @@ export default function RegionsPage() {
       {data && (
         <>
           <Card title="Markets (circle area shows attributed revenue; select one for detail)">
-            <ComposableMap projection="geoEqualEarth" projectionConfig={{ scale: 420, center: [50, 27] }} width={900} height={430} className="w-full">
+            <ComposableMap projection="geoEqualEarth" projectionConfig={{ scale: 370, center: [52, 24] }} width={900} height={430} className="w-full">
               <Geographies geography="/world.json">
                 {({ geographies }) =>
                   geographies.map((geo) => (
