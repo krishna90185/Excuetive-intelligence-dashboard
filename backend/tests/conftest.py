@@ -42,3 +42,10 @@ def db(engine):
         with Session(connection, join_transaction_mode="create_savepoint") as session:
             yield session
         transaction.rollback()
+
+
+@pytest.fixture(scope="session")
+def data():
+    from app.db.seed.generate import generate
+
+    return generate()
