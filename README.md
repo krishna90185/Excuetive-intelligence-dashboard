@@ -21,6 +21,20 @@ Docker Desktop, Python 3.13, Node.js 24 or newer.
 3. Open http://localhost:3000. API documentation is at http://localhost:8000/docs.
    The database is on port 5440.
 
+Data commands, from `backend/`:
+
+```powershell
+.venv\Scripts\alembic upgrade head
+```
+
+```powershell
+.venv\Scripts\python -m app.db.seed
+```
+
+```powershell
+.venv\Scripts\python -m app.services.reconcile
+```
+
 ## Development
 
 Backend, from `backend/`:
