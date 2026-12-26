@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     gemini_api_key: str | None = None
     gemini_model: str | None = None
+    jwt_secret: str | None = None
+    seed_password: str | None = None
 
 
 @lru_cache
