@@ -4,12 +4,13 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from app.services import finance, publicity, sales, workforce
+from app.services import finance, metrics, publicity, sales, workforce
 from app.services.metrics import Period
 from app.services.periods import add_months, month_end
 
 CONVERSION_DROP = 0.6  # a region closing at 60% of its usual rate or less
 MIN_CLOSED = 20
+SUDDEN_CHANGE = 0.3
 
 
 def alerts_for(db: Session, as_of: date, allowed: set[str]) -> list[dict]:
@@ -24,6 +25,14 @@ def alerts_for(db: Session, as_of: date, allowed: set[str]) -> list[dict]:
         if area in allowed:
             found.append({"area": area, "severity": severity, "title": title, "detail": detail,
                           "month": last.isoformat()})
+
+    if "sales" in allowed:
+        now = float(metrics.revenue(db, month).value)
+        earlier = float(metrics.revenue(db, history).value) / 6
+        if earlier and abs(now - earlier) / earlier >= SUDDEN_CHANGE:
+            word = "rose" if now > earlier else "fell"
+            alert("sales", "medium", f"Revenue {word} sharply",
+                  f"INR {now:,.0f} in {last:%B} against a monthly average of INR {earlier:,.0f}")
 
     usual = {r["code"]: r for r in sales.conversion_by_region(db, history)}
     for region in sales.conversion_by_region(db, month):

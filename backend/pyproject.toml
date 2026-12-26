@@ -37,6 +37,7 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning:prophet.*", "ignore:The inplace keyword:Warning"]
 
 [tool.ruff]
 line-length = 100
