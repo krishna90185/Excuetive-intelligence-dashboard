@@ -81,8 +81,9 @@ export default function SalesPage() {
               <Table rows={data.loss_reasons} columns={[{ label: "Reason", show: (r) => words(r.reason) }, { label: "Leads", numeric: true, show: (r) => num(r.count) }]} />
             </Card>
           </div>
-          <Card title={people ? "Teams (select one to see its people)" : "Teams"}>
-            <Table rows={data.teams} onSelect={people ? (t) => { setTeam(t); setPerson(null); } : undefined} columns={[
+          {people && (
+          <Card title="Teams (select one to see its people)">
+            <Table rows={data.teams} onSelect={(t) => { setTeam(t); setPerson(null); }} columns={[
               { label: "Team", show: (t) => t.name },
               { label: "People", numeric: true, show: (t) => num(t.people) },
               { label: "Calls", numeric: true, show: (t) => num(t.calls) },
@@ -93,6 +94,7 @@ export default function SalesPage() {
               { label: "Missed follow-ups", numeric: true, show: (t) => num(t.follow_ups_missed) },
             ]} />
           </Card>
+          )}
           {team && (
             <Card title={`${team.name}: people`}>
               <Status loading={members.loading} error={members.error} />

@@ -48,7 +48,7 @@ def sales_summary(period: Period = Depends(period_params), region: str | None = 
                                  "unit": "calls", "definition": "Calls divided by callers"},
         },
         "funnel": sales.funnel(db, period, region_id),
-        "teams": teams,
+        "teams": teams if "sales_people" in areas(user) else [],
         "regions": sales.conversion_by_region(db, period),
         "loss_reasons": sales.loss_reasons(db, period, region_id),
     }

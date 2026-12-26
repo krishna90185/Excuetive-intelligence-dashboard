@@ -52,11 +52,11 @@ def build(db: Session, kind: str, period: Period, user: User, as_of: date) -> li
         return [("Key figures", ["Metric", "Value", "Definition"], rows)]
     if kind == "sales":
         sections = [
-            _table("Funnel", sales.funnel(db, period), [("stage", "Stage"), ("count", "Leads")]),
-            _table("Teams", sales.teams(db, period), [
-                ("name", "Team"), ("people", "People"), ("calls", "Calls"), ("won", "Won"),
-                ("conversion_rate", "Conversion %"), ("revenue", "Revenue INR")])]
+            _table("Funnel", sales.funnel(db, period), [("stage", "Stage"), ("count", "Leads")])]
         if "sales_people" in allowed:
+            sections.append(_table("Teams", sales.teams(db, period), [
+                ("name", "Team"), ("people", "People"), ("calls", "Calls"), ("won", "Won"),
+                ("conversion_rate", "Conversion %"), ("revenue", "Revenue INR")]))
             sections.append(_table("People", sales.employees(db, period), [
                 ("name", "Employee"), ("calls", "Calls"), ("won", "Won"),
                 ("conversion_rate", "Conversion %"), ("revenue", "Revenue INR")]))

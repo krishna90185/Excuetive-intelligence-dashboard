@@ -281,3 +281,11 @@ def test_invented_numbers_from_the_model_are_not_shown(client, auth):
     body = client.post("/api/v1/chat", json={"message": "sales this month"},
                        headers=auth("md")).json()
     assert "93.7" not in body["answer"] and not body["used_llm"]
+
+
+# left to judgment by the review: the design gives an analyst company and region totals only
+def test_analyst_gets_no_team_rows(client, auth):
+    body = get(client, auth, "/sales/summary", "analyst").json()
+    assert body["teams"] == [] and body["kpis"]["cold_callers"]["value"] > 0
+    assert "East Sales" not in get(client, auth, "/reports/sales", "analyst").text
+    assert get(client, auth, "/sales/summary", "sales_manager").json()["teams"]

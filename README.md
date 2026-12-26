@@ -8,7 +8,7 @@ actions for a person to decide, a navigator chat, a what-if simulator, forecasts
 
 See the [user guide](docs/user-guide.md), [architecture](docs/architecture.md),
 [API contracts](docs/api-contracts.md), [agent workflows](docs/agent-workflows.md) and
-[testing report](docs/testing-report.md).
+[testing report](docs/testing-report.md). Status and limits: [completion report](docs/completion-report.md).
 
 ## Needs
 
