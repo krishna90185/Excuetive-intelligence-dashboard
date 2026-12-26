@@ -1,0 +1,30 @@
+export type User = { id: number; email: string; role: string; areas: string[] };
+export type Metric = {
+  value: number | null;
+  unit: string;
+  definition: string;
+  change_percent?: number | null;
+  previous?: number | null;
+  evidence?: { source: string; record_count: number; record_ids: number[] }[];
+};
+export type Row = Record<string, string | number | boolean | null>;
+export type Recommendation = {
+  id: number;
+  category: string;
+  title: string;
+  description: string;
+  priority: string;
+  status: string;
+  confidence: number | null;
+  supporting_metrics: { name: string; value: number | null; unit: string }[];
+  evidence: { source: string; record_count: number; record_ids: number[] }[];
+  assumptions: string[];
+  limitations: string[];
+  expected_impact: string | null;
+  monthly_cost: number | null;
+  finance_challenge: { affordable: boolean; rule: string } | null;
+  review: { strengths?: string[]; gaps?: string[]; next_actions?: string[] } | null;
+  outcome: { metric: string; baseline: number; predicted: number; actual: number } | null;
+  can_decide: boolean;
+  decisions: { decision: string; by: string; at: string; note: string | null }[];
+};

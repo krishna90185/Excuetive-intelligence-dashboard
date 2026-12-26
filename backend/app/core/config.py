@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     gemini_model: str | None = None
     jwt_secret: str | None = None
     seed_password: str | None = None
+    cors_origins: str = "http://localhost:3000"
 
 
 @lru_cache

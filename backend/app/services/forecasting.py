@@ -31,7 +31,7 @@ def _predict(months: tuple, values: tuple, horizon: int) -> tuple:
 
     # under two years of history: trend only, yearly seasonality cannot be learnt
     model = Prophet(yearly_seasonality=False, weekly_seasonality=False, daily_seasonality=False,
-                    interval_width=0.8)
+                    interval_width=0.8, n_changepoints=10)
     import numpy as np
 
     np.random.seed(20261226)  # the interval is sampled; keep it repeatable

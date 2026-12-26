@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { Shell } from "@/components/shell";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,10 +9,12 @@ export const metadata: Metadata = {
   description: "Management view of sales, workforce, finance, marketing and publicity.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="en">
+      <body>
+        <Shell>{children}</Shell>
+      </body>
     </html>
   );
 }
