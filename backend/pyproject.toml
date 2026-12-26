@@ -26,6 +26,7 @@ dependencies = [
   "scikit-learn",
   "prophet",
   "fpdf2",
+  "arq",
 ]
 
 [project.optional-dependencies]

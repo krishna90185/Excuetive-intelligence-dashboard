@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.common import as_of, plain
 from app.db.models.org import Department
-from app.services import finance, marketing, publicity, sales, workforce
+from app.services import documents, finance, marketing, publicity, sales, workforce
 from app.services.metrics import Period, revenue
 from app.services.periods import add_months, month_end
 
@@ -88,7 +88,14 @@ def build_server(db: Session, allowed: set[str]) -> MCPServer:
         """Campaign results by channel and region over the last six complete months."""
         _, _, _, _, half = _windows(db)
         rows = marketing.campaigns(db, half)
+        notes = {}
+        for region in marketing.regions(db, half):
+            found = documents.search(db, "customer channels that convert", "market_research",
+                                     region["region_id"], 1)
+            if found:
+                notes[region["region"]] = {"id": found[0].id, "title": found[0].title}
         return plain({
+            "research_notes": notes,
             "from": half.start, "to": half.end,
             "channels": marketing.rollup(rows, "channel", "channel_name"),
             "regions": marketing.regions(db, half),

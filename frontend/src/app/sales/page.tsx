@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Bars } from "@/components/charts";
+import { Proposals } from "@/components/proposals";
 import { useFilters, useUser } from "@/components/shell";
 import { Card, type Column, Kpi, Kpis, Status, Table } from "@/components/ui";
 import { inr, num, pct, words } from "@/lib/format";
@@ -10,7 +11,7 @@ import type { Metric } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 type Team = { team_id: number; name: string; people: number; calls: number; calls_per_person: number; won: number; conversion_rate: number | null; revenue: number; follow_ups_missed: number };
-type Person = { employee_id: number; name: string; job_title: string; calls: number; contacts: number; qualified: number; won: number; conversion_rate: number | null; revenue: number; follow_ups_missed: number };
+type Person = { employee_id: number; name: string; job_title: string; calls: number; contacts: number; qualified: number; won: number; conversion_rate: number | null; revenue: number; follow_ups_missed: number; wins_target: number | null };
 type Summary = {
   kpis: Record<string, Metric>;
   funnel: { stage: string; count: number }[];
@@ -27,6 +28,7 @@ const personColumns: Column<Person>[] = [
   { label: "Contacts", numeric: true, show: (p) => num(p.contacts) },
   { label: "Qualified", numeric: true, show: (p) => num(p.qualified) },
   { label: "Won", numeric: true, show: (p) => num(p.won) },
+  { label: "Wins target", numeric: true, show: (p) => num(p.wins_target) },
   { label: "Conversion", numeric: true, show: (p) => pct(p.conversion_rate) },
   { label: "Revenue", numeric: true, show: (p) => inr(p.revenue) },
   { label: "Missed follow-ups", numeric: true, show: (p) => num(p.follow_ups_missed) },
@@ -110,6 +112,7 @@ export default function SalesPage() {
               )}
             </Card>
           )}
+          <Proposals title="Proposed team and employee reviews" categories={["sales_review"]} />
           {stalled.data && (
             <Card title={`Stalled leads: ${num(stalled.data.total)} with no follow-up for 14 days`}>
               <Table rows={stalled.data.items} columns={stalledColumns} />

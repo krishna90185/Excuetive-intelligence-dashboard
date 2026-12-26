@@ -14,6 +14,7 @@ REGION_WORDS = {
     "britain": "GB",
 }
 # checked in order: the more specific views first
+POLICY = r"\bpolicy\b|privacy|monitored|monitoring"
 VIEW_PATTERNS = [
     ("/audit", r"\baudit\b"),
     ("/reports", r"\b(report|download|export)\w*"),
@@ -75,6 +76,8 @@ def parse(message: str, today: date, context: dict) -> Intent:
     period = period_from(text, today)
 
     question = "navigate"
+    if re.search(POLICY, text):
+        return Intent(None, None, None, None, "policy")
     if re.search(r"\bwhy\b", text):
         question = "why"
     elif "stalled" in text:

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.db import models  # noqa: F401
 from app.db.base import Base
 from app.db.seed.generate import Dataset
+from app.services.documents import embed
 
 
 def load(session: Session, data: Dataset) -> None:
@@ -15,6 +16,8 @@ def load(session: Session, data: Dataset) -> None:
         rows = data.get(table.name)
         if not rows:
             continue
+        if table.name == "documents":
+            rows = [{**r, "embedding": embed(f"{r['title']} {r['body']}")} for r in rows]
         session.execute(insert(table), rows)
         # ids were supplied, so move the sequence past them
         session.execute(text(

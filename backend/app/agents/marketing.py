@@ -27,6 +27,8 @@ def analyse(data: dict) -> Output:
         f"{weakest['region_name']} least ({weakest['roi']:+.2f}).",
         [metric(r["region_name"], r["roi"], "ROI") for r in spending],
         limitations=limits, confidence=confidence(sum(r["closed"] for r in spending))))
+    note = data["research_notes"].get(weakest["region"])
+    research = [evidence("documents", [note["id"]])] if note else []
     out.proposals.append(Proposal(
         f"strategy-{weakest['region']}-{data['to'][:7]}", "campaign_strategy",
         f"Rework the campaign mix in {weakest['region_name']}",
@@ -34,7 +36,7 @@ def analyse(data: dict) -> Output:
         f"{best['channel_name'].lower()} and less {worst['channel_name'].lower()}.", "medium",
         [metric("ROI", weakest["roi"]), metric("Conversion rate", weakest["conversion_rate"], "%"),
          metric("Spend", weakest["spend"], "INR")],
-        [evidence("campaigns", data["campaign_ids"])],
+        [evidence("campaigns", data["campaign_ids"]), *research],
         ["Channel strength company-wide carries over to this region"],
         "Higher return in the region; size not estimated", limits,
         confidence(weakest["closed"])))

@@ -112,3 +112,18 @@ def affordability(db: Session, monthly_amount: float, as_of: date) -> dict:
         "rule": "Affordable when the amount is at most half the average monthly surplus of the "
                 "last six months and cash covers three months of payments",
     }
+
+
+def department_money(db: Session, period: Period, code: str) -> dict:
+    """Budget, spending and payments of one department, for whole months."""
+    first, last = period.start.replace(day=1), month_end(period.end)
+    department = db.scalar(select(Department.id).where(Department.code == code))
+    budget = db.scalar(select(func.coalesce(func.sum(Budget.amount), 0)).where(
+        Budget.department_id == department, Budget.month.between(first, last)))
+    mine = [Expense.department_id == department, Expense.expense_date.between(first, last)]
+    spent = db.scalar(select(func.coalesce(func.sum(Expense.amount), 0)).where(*mine))
+    paid = db.scalar(select(func.coalesce(func.sum(Payment.amount), 0))
+                     .join(Expense, Expense.id == Payment.expense_id)
+                     .where(*mine, Payment.paid_on <= period.end))
+    return {"from": first, "to": last, "budget": budget, "spent": spent, "paid": paid,
+            "unpaid": spent - paid}

@@ -9,7 +9,7 @@ from app.db.models.org import User
 from app.db.session import get_session
 from app.security.deps import require
 from app.security.permissions import areas, may_view
-from app.services import finance, metrics, sales
+from app.services import finance, metrics, sales, workforce
 from app.services.alerts import alerts_for
 from app.services.periods import add_months, previous
 
@@ -59,7 +59,21 @@ def overview(period: metrics.Period = Depends(period_params),
     ]
     recommendations.sort(key=lambda r: (PRIORITY[r.priority], r.id))
     alerts = alerts_for(db, as_of(db), allowed)
+    rows = workforce.employees(db, period)
+    spent = {}
+    if "finance" in allowed:
+        for line in finance.budget_variance(db, period):
+            spent[line["department"]] = spent.get(line["department"], 0) + line["actual"]
+    departments = []
+    for item in workforce.headcount_by_department(rows):
+        members = [r for r in rows if r["department"] == item["department"]]
+        item["on_time_rate"] = plain(metrics.percent(
+            sum(m["tasks_on_time"] for m in members), sum(m["tasks_due"] for m in members)))
+        if "finance" in allowed:
+            item["spend"] = float(spent.get(item["department"], 0))
+        departments.append(item)
     return {
+        "departments": departments,
         "period": period_json(period), "comparison_period": period_json(before),
         "kpis": kpis, "open_alerts": len(alerts), "alerts": alerts, "trend": trend,
         "regions": plain(sales.conversion_by_region(db, period)) if commercial else [],

@@ -1,6 +1,7 @@
 "use client";
 
 import { Bars } from "@/components/charts";
+import { Proposals } from "@/components/proposals";
 import { useFilters } from "@/components/shell";
 import { Card, Kpi, Kpis, Status, Table } from "@/components/ui";
 import { num, pct } from "@/lib/format";
@@ -44,6 +45,7 @@ export default function WorkforcePage() {
               ]} />
             </Card>
           </div>
+          <Proposals title="Capacity, training and hiring proposals" categories={["hiring", "workforce_review", "training"]} />
           {people.data && (
             <Card title="People (read attendance and task counts alongside workload)">
               <Table rows={people.data.items} columns={[

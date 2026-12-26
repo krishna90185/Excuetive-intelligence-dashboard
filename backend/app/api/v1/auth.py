@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models.org import User
 from app.db.session import get_session
+from app.security import throttle
 from app.security.deps import audit, current_user
 from app.security.passwords import hash_password, verify_password
 from app.security.permissions import areas
@@ -38,12 +39,17 @@ def _tokens(user_id: int) -> Tokens:
 
 @router.post("/login")
 def login(body: Login, db: Session = Depends(get_session)) -> Tokens:
-    user = db.scalars(select(User).where(User.email == body.email.strip().lower())).first()
+    email = body.email.strip().lower()
+    if throttle.blocked(email):
+        raise HTTPException(429, "Too many failed attempts. Try again in 15 minutes.")
+    user = db.scalars(select(User).where(User.email == email)).first()
     hashed = user.password_hash if user and user.password_hash else _DUMMY
     valid = verify_password(body.password, hashed)
     if not (valid and user and user.active and user.password_hash):
+        throttle.failed(email)
         audit(db, user.id if user else None, "login_failed", "auth")
         raise HTTPException(401, "Wrong email or password")
+    throttle.reset(email)
     audit(db, user.id, "login", "auth")
     return _tokens(user.id)
 

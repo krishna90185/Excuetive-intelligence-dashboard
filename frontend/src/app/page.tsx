@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Bars, Lines } from "@/components/charts";
 import { useFilters, useUser } from "@/components/shell";
 import { Card, Kpi, Kpis, Status, Table } from "@/components/ui";
-import { month, num, pct } from "@/lib/format";
+import { inr, month, num, pct } from "@/lib/format";
 import type { Metric } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 type Overview = {
+  departments: { department: string; headcount: number; on_time_rate: number | null; spend?: number }[];
   kpis: Record<string, Metric>;
   open_alerts: number;
   alerts: { title: string; detail: string; severity: string }[];
@@ -69,6 +70,14 @@ export default function OverviewPage() {
                 </p>
               </Card>
             )}
+            <Card title="Departments">
+              <Table rows={data.departments} columns={[
+                { label: "Department", show: (d) => d.department },
+                { label: "People", numeric: true, show: (d) => num(d.headcount) },
+                { label: "Tasks on time", numeric: true, show: (d) => pct(d.on_time_rate) },
+                ...(data.departments.some((d) => d.spend != null) ? [{ label: "Spend (whole months)", numeric: true, show: (d: Overview["departments"][number]) => inr(d.spend) }] : []),
+              ]} />
+            </Card>
             <Card title="Alerts">
               <ul className="space-y-2 text-sm">
                 {data.alerts.map((a, i) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { Bars, Lines } from "@/components/charts";
+import { Proposals } from "@/components/proposals";
 import { useFilters } from "@/components/shell";
 import { Card, Kpi, Kpis, Status, Table } from "@/components/ui";
 import { inr, month, num, words } from "@/lib/format";
@@ -62,6 +63,7 @@ export default function FinancePage() {
               <p className="text-xs text-neutral-500">Estimate. Average error on held-back months: {cash.data.backtest.mean_absolute_percent_error}%. {cash.data.limitations[0]}.</p>
             </Card>
           )}
+          <Proposals title="Affordability checks on costed proposals" categories={["hiring", "marketing_budget", "publicity_funding"]} />
           <Card title="Budget against actual (whole months)">
             <Table rows={data.budget_variance} columns={[
               { label: "Department", show: (v) => v.department },

@@ -14,7 +14,7 @@ from app.db.models.governance import Recommendation
 from app.db.models.org import User
 from app.db.models.sales import Region
 from app.security.permissions import areas, may_view
-from app.services import finance, marketing, metrics, publicity, sales, workforce
+from app.services import documents, finance, marketing, metrics, publicity, sales, workforce
 from app.services.chatbot.intent import Intent, parse
 from app.services.metrics import Period
 
@@ -172,7 +172,7 @@ def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
     def understand(state: State) -> State:
         intent = parse(message, today, context)
         used = False
-        if llm.available and (intent.view is None):
+        if llm.available and intent.view is None and intent.question != "policy":
             guess = _ask_model(llm, message, today)
             if guess.get("view") in VIEW_AREA:
                 intent.view, used = guess["view"], True
@@ -187,6 +187,12 @@ def answer(db: Session, user: User, llm, message: str, context: dict) -> dict:
         intent = state["intent"]
         if state["refused"]:
             return {"facts": [], "evidence": []}
+        if intent.question == "policy":
+            found = documents.search(db, message, "policy", limit=1)
+            if found:
+                return {"facts": [f"{found[0].title}: {found[0].body}"],
+                        "evidence": [{"source": "documents", "record_count": 1,
+                                      "record_ids": [found[0].id]}]}
         if intent.view is None:
             return {"facts": ["I could not tell which view you mean. Try “sales”, “finance”, "
                               "“marketing” or “why did conversions fall last month?”."],

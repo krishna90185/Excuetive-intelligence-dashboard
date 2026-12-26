@@ -1,13 +1,14 @@
 "use client";
 
 import { Bars } from "@/components/charts";
+import { Proposals } from "@/components/proposals";
 import { useFilters } from "@/components/shell";
-import { Card, type Column, Status, Table } from "@/components/ui";
+import { Card, type Column, Kpi, Kpis, Status, Table } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
 type Result = { channel_name: string; name?: string; budget?: number; spend?: number; spend_share?: number | null; leads: number; won: number; conversion_rate: number | null; revenue: number; roi?: number | null };
-type Summary = { attribution: string; channels: Result[]; campaigns: Result[]; unattributed: { leads: number; revenue: number } };
+type Summary = { money?: { budget: number; spent: number; paid: number; unpaid: number }; attribution: string; channels: Result[]; campaigns: Result[]; unattributed: { leads: number; revenue: number } };
 
 export default function MarketingPage() {
   const { query } = useFilters();
@@ -35,6 +36,17 @@ export default function MarketingPage() {
       {data && (
         <>
           <p className="text-xs text-neutral-500">{data.attribution} Unattributed: {num(data.unattributed.leads)} leads, {inr(data.unattributed.revenue)}.</p>
+          {data.money && (
+            <Card title="Marketing budget and payments (whole months)">
+              <Kpis>
+                <Kpi label="Budget" value={inr(data.money.budget)} />
+                <Kpi label="Spent" value={inr(data.money.spent)} />
+                <Kpi label="Paid" value={inr(data.money.paid)} />
+                <Kpi label="Not yet paid" value={inr(data.money.unpaid)} />
+              </Kpis>
+            </Card>
+          )}
+          <Proposals title="Suggested strategy and budget changes" categories={["campaign_strategy", "marketing_budget"]} />
           <div className="grid gap-4 lg:grid-cols-2">
             <Card title="Revenue by channel (INR)">
               <Bars data={data.channels} x="channel_name" series={[{ key: "revenue", label: "Revenue" }]} />

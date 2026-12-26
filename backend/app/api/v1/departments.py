@@ -158,6 +158,8 @@ def marketing_summary(period: Period = Depends(period_params),
         "channels": channels, "campaigns": sorted(campaigns, key=lambda r: -r["revenue"]),
         "unattributed": marketing.unattributed(db, period),
     }
+    if "marketing_spend" in areas(user):
+        body["money"] = finance.department_money(db, period, "MARKETING")
     if "marketing_spend" not in areas(user):
         body["channels"] = marketing.without_spend(channels)
         body["campaigns"] = marketing.without_spend(body["campaigns"])
