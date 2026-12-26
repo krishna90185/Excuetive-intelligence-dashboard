@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import health
-from app.api.v1 import audit, auth, departments, overview
+from app.api.v1 import agents, audit, auth, departments, overview, recommendations
 
 
 def create_app() -> FastAPI:
@@ -14,7 +14,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router)
-    for module in (auth, overview, departments, audit):
+    for module in (auth, overview, departments, audit, agents, recommendations):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

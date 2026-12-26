@@ -54,6 +54,7 @@ def data():
 @pytest.fixture(scope="session")
 def seeded_engine(engine, data):
     """A second test database, loaded once with the synthetic company and demo users."""
+    from app.db.seed.history import with_history
     from app.db.seed.load import load
     from app.db.seed.users import with_users
 
@@ -69,7 +70,7 @@ def seeded_engine(engine, data):
     command.upgrade(config, "head")
     seeded = create_engine(url)
     with Session(seeded) as session:
-        load(session, with_users(data, "test-password-1"))
+        load(session, with_history(with_users(data, "test-password-1")))
     yield seeded
     seeded.dispose()
 
