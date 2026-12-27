@@ -52,7 +52,7 @@ export default function PublicityPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-neutral-500">No funding proposals. Run the agents to create them.</p>
+              <p className="text-sm text-muted">No funding proposals. Run the agents to create them.</p>
             )}
           </Card>
           <Card title="Recent activity">

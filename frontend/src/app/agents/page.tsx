@@ -48,11 +48,11 @@ export default function AgentsPage() {
   return (
     <>
       <h1 className="text-xl font-semibold">Agent monitor</h1>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted">
         Live updates: {live}. Gemini: {data?.llm_available ? "configured" : "not configured, so explanations are rule-based"}.
       </p>
       {user.role === "md" && <button className="btn" onClick={run}>Run all agents</button>}
-      {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
+      {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
       <Status loading={loading} error={error} />
       {data?.items.map((a) => (
         <Card key={a.agent} title={`${a.agent[0].toUpperCase()}${a.agent.slice(1)} agent`}>
@@ -63,7 +63,7 @@ export default function AgentsPage() {
             {` · confidence ${a.confidence == null ? "not rated" : `${Math.round(a.confidence * 100)}%`}`}
             {` · LLM cost ${a.llm_cost == null ? "not available" : a.llm_cost}`}
           </p>
-          {a.error && <p role="alert" className="text-sm text-red-700">{a.error}</p>}
+          {a.error && <p role="alert" className="text-sm text-danger">{a.error}</p>}
           {a.findings ? (
             <details className="mt-2 text-sm">
               <summary className="cursor-pointer">{a.findings.length} findings</summary>
@@ -71,7 +71,7 @@ export default function AgentsPage() {
                 {a.findings.map((f) => (
                   <li key={f.title}>
                     <b>{f.title}.</b> <span className="whitespace-pre-line">{f.detail}</span>
-                    <span className="block text-xs text-neutral-500">
+                    <span className="block text-xs text-muted">
                       {f.evidence.map((e) => `${e.record_count} ${words(e.source)}`).join(", ")} {f.limitations.join("; ")}
                     </span>
                   </li>
@@ -79,7 +79,7 @@ export default function AgentsPage() {
               </ul>
             </details>
           ) : (
-            a.status !== "never run" && <p className="text-sm text-neutral-500">Your role cannot read this agent’s output.</p>
+            a.status !== "never run" && <p className="text-sm text-muted">Your role cannot read this agent’s output.</p>
           )}
         </Card>
       ))}
@@ -89,7 +89,7 @@ export default function AgentsPage() {
             { label: "Run", show: (r) => r.run_id },
             { label: "Agent", show: (r) => r.agent },
             { label: "Status", show: (r) => r.status },
-            { label: "Started", show: (r) => new Date(r.started_at).toLocaleString("en-GB") },
+            { label: "Started", show: (r) => new Date(r.started_at).toLocaleString("en-GB"), value: (r) => r.started_at },
             { label: "Error", show: (r) => r.error ?? "" },
           ]} />
         </Card>

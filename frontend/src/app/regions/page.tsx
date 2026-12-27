@@ -31,7 +31,7 @@ export default function RegionsPage() {
               <Geographies geography="/world.json">
                 {({ geographies }) =>
                   geographies.map((geo) => (
-                    <Geography key={geo.rsmKey} geography={geo} tabIndex={-1} fill={countries.has(String(geo.id)) ? "#cfd8e6" : "#ecece8"} stroke="#ffffff" strokeWidth={0.5} />
+                    <Geography key={geo.rsmKey} geography={geo} tabIndex={-1} fill={countries.has(String(geo.id)) ? "var(--land-active)" : "var(--land)"} stroke="var(--panel)" strokeWidth={0.5} />
                   ))
                 }
               </Geographies>
@@ -42,9 +42,9 @@ export default function RegionsPage() {
                     tabIndex={0}
                     aria-label={r.region_name}
                     r={5 + 14 * Math.sqrt(r.revenue / top)}
-                    fill="#2a78d6"
+                    fill="var(--series-1)"
                     fillOpacity={region === r.region ? 1 : 0.65}
-                    stroke={region === r.region ? "#1c1c1a" : "#ffffff"}
+                    stroke={region === r.region ? "var(--ink)" : "var(--panel)"}
                     strokeWidth={2}
                     className="cursor-pointer"
                     onClick={() => set({ region: r.region })}
@@ -84,7 +84,7 @@ export default function RegionsPage() {
                     { label: "Revenue", numeric: true, show: (c) => inr(c.revenue) },
                   ]} />
                   <p className="mt-2 text-sm">
-                    <Link className="text-blue-700 underline" href="/recommendations">See recommendations</Link>
+                    <Link className="text-link underline" href="/recommendations">See recommendations</Link>
                   </p>
                 </>
               )}

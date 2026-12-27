@@ -46,7 +46,7 @@ export default function FinancePage() {
                   <b>{month(u.month)}, {u.category}:</b> {inr(u.amount)} against a usual {inr(u.baseline)}. {u.explanation}.
                 </li>
               ))}
-              {!data.unusual_spending.length && <li className="text-neutral-500">None in this period.</li>}
+              {!data.unusual_spending.length && <li className="text-muted">None in this period.</li>}
             </ul>
           </Card>
           <div className="grid gap-4 lg:grid-cols-2">
@@ -60,7 +60,7 @@ export default function FinancePage() {
           {series && cash.data && (
             <Card title="Net cash flow: actual and six-month estimate (INR)">
               <Lines data={series} x="month" series={[{ key: "actual", label: "Actual" }, { key: "estimate", label: "Estimate", dashed: true, colour: 0 }]} />
-              <p className="text-xs text-neutral-500">Estimate. Average error on held-back months: {cash.data.backtest.mean_absolute_percent_error}%. {cash.data.limitations[0]}.</p>
+              <p className="text-xs text-muted">Estimate. Average error on held-back months: {cash.data.backtest.mean_absolute_percent_error}%. {cash.data.limitations[0]}.</p>
             </Card>
           )}
           <Proposals title="Affordability checks on costed proposals" categories={["hiring", "marketing_budget", "publicity_funding"]} />

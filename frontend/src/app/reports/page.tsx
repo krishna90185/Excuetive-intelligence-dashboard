@@ -34,8 +34,8 @@ export default function ReportsPage() {
   return (
     <>
       <h1 className="text-xl font-semibold">Reports</h1>
-      <p className="text-sm text-neutral-600">Each file records its period, filters, generation time and source.</p>
-      {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
+      <p className="text-sm text-muted">Each file records its period, filters, generation time and source.</p>
+      {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
       <Card>
         <ul className="space-y-2">
           {REPORTS.filter(([, , area]) => user.areas.includes(area)).map(([kind, label]) => (

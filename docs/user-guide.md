@@ -1,14 +1,14 @@
 # User guide
 
 ## Sign in
-Open http://localhost:3000. Demo accounts end in `@example.test`: `md`, `finance`, `sales`,
+Open http://localhost:3000 for the home page, then Sign in. Demo accounts end in `@example.test`: `md`, `finance`, `sales`,
 `marketing`, `hr`, `publicity.manager`, `analyst`. The password is `SEED_PASSWORD` in your `.env`.
 Each account sees only the screens its role allows.
 
 ## Screens
 | Screen | What it answers |
 |---|---|
-| Overview | How are we doing, what needs attention, what waits for a decision |
+| Overview | Your role's own dashboard (see below) |
 | Sales | Calls, funnel, teams; select a team, then a person |
 | Workforce | Attendance, task completion, who is overloaded |
 | Finance | Income, spend, cash, budgets, unusual spending, cash estimate |
@@ -21,7 +21,29 @@ Each account sees only the screens its role allows.
 | Reports | CSV or PDF for the chosen dates |
 | Audit log | Who did what |
 
-The From and To boxes at the top set the period.
+The period buttons, or the From and To boxes, set the period.
+
+## Your dashboard
+| Account | Dashboard shows |
+|---|---|
+| `md` | Every department, alerts, trends, regions, decisions |
+| `finance` | Cash flow, lines over budget, affordability checks |
+| `sales` | Funnel, team leaderboard, reviews and training |
+| `marketing` | Channel revenue, spend, brand reach, proposals |
+| `hr` | Attendance, workload, hiring and training |
+| `publicity.manager` | Its own department's workload and people |
+| `analyst` | Company-wide sales and channel figures, no individual records |
+
+Every dashboard starts with a daily briefing. Accounts are one per role; there is no screen for
+designing a dashboard per individual.
+
+## Shortcuts
+- `Ctrl+K`: open a screen or ask a question.
+- Bell: alerts, waiting decisions and, while open, agent progress.
+- Sun or moon: dark and light theme.
+- On the overview, select a chart month or region bar to drill in.
+- Tables: select a heading to sort; longer tables can be searched and exported as CSV.
+- Simulator: pin an estimate, change the budget, and estimate again to compare.
 
 ## Navigator chat
 "Ask the dashboard" opens a screen with the right filters and answers from the same data, e.g.

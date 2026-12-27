@@ -50,13 +50,13 @@ export default function RecommendationsPage() {
         </select>
       </label>
       <Status loading={loading} error={error} />
-      {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
-      {data && !data.items.length && <p className="text-sm text-neutral-500">Nothing here.</p>}
+      {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
+      {data && !data.items.length && <p className="text-sm text-muted">Nothing here.</p>}
       {data?.items.map((r) => (
         <Card key={r.id}>
           <article className="space-y-2 text-sm">
             <h2 className="text-base font-semibold">{r.title}</h2>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-muted">
               {words(r.category)} · priority {r.priority} · status <b>{r.status}</b> · confidence {r.confidence == null ? "not rated" : `${Math.round(r.confidence * 100)}% (data coverage)`}
             </p>
             <p>{r.description}</p>
@@ -69,7 +69,7 @@ export default function RecommendationsPage() {
             )}
             <ul className="flex flex-wrap gap-2">
               {r.supporting_metrics.map((m) => (
-                <li key={m.name} className="rounded border border-neutral-200 px-2 py-0.5">{m.name}: <b>{num(m.value)}</b> {m.unit}</li>
+                <li key={m.name} className="rounded border border-line px-2 py-0.5">{m.name}: <b>{num(m.value)}</b> {m.unit}</li>
               ))}
             </ul>
             <List title="Strengths" items={r.review?.strengths} />
@@ -82,17 +82,17 @@ export default function RecommendationsPage() {
               <List title="Limitations" items={r.limitations} />
             </details>
             {r.outcome && (
-              <p className="rounded bg-neutral-50 p-2">
+              <p className="rounded bg-soft p-2">
                 <b>Predicted against actual</b> ({r.outcome.metric}): before {num(r.outcome.baseline)}, predicted {num(r.outcome.predicted)}, actual {num(r.outcome.actual)}.
               </p>
             )}
             {r.status === "approved" && !r.outcome && (
-              <p className="text-neutral-500">
+              <p className="text-muted">
                 {r.tracked ? "Outcome: awaiting a full month of data after approval." : "Outcome: this proposal has no measure to compare."}
               </p>
             )}
             {r.decisions.map((d) => (
-              <p key={d.at} className="text-xs text-neutral-500">{d.decision} by {d.by} on {d.at.slice(0, 10)}{d.note ? `: ${d.note}` : ""}</p>
+              <p key={d.at} className="text-xs text-muted">{d.decision} by {d.by} on {d.at.slice(0, 10)}{d.note ? `: ${d.note}` : ""}</p>
             ))}
             {r.can_decide && (
               <div className="flex flex-wrap gap-2">

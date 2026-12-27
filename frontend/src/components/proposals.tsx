@@ -17,14 +17,14 @@ export function Proposals({ title, categories }: { title: string; categories: st
         <ul className="space-y-1 text-sm">
           {items.map((r) => (
             <li key={r.id}>
-              <Link className="text-blue-700 underline" href="/recommendations">{r.title}</Link>. {r.description}
+              <Link className="text-link underline" href="/recommendations">{r.title}</Link>. {r.description}
               {r.monthly_cost != null && ` Monthly cost ${inr(r.monthly_cost)}`}
               {r.finance_challenge && ` (${r.finance_challenge.affordable ? "affordable" : "not affordable"})`}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-neutral-500">None waiting for a decision.</p>
+        <p className="text-sm text-muted">None waiting for a decision.</p>
       )}
     </Card>
   );

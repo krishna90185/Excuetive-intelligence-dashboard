@@ -8,7 +8,7 @@ Run on Windows 11 with Docker Desktop, against the synthetic data set.
 | Backend tests (`pytest`, real PostgreSQL with pgvector) | 137 passed |
 | Lint (`ruff check .`, `npm run lint`) | clean |
 | Frontend production build | succeeded |
-| Browser tests (Playwright, real backend and data) | 13 passed |
+| Browser tests (Playwright, real backend and data) | 36 passed |
 | Clean start with `docker compose up` on an empty volume | database, redis, backend, worker, frontend up |
 | Reconciliation on the running database | all checks passed |
 | `npm audit` | 0 vulnerabilities |

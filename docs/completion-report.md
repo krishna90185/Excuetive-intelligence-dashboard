@@ -18,6 +18,10 @@ merged into `main` and not pushed.
 | 9 Navigator | Chat that opens filtered screens, explains them, offers reports |
 | 10 Simulator, forecasts, reports | What-if, six-month estimates, CSV and PDF |
 | 11–12 Quality and delivery | Tests, review and fixes, containers, documentation |
+| Interface upgrade | Home page, light and dark themes, a dashboard per role, command bar, briefing, notifications, drill-down, table search and export, scenario comparison |
+
+The interface upgrade was reviewed by its author only, not by a separate reviewer. Its table
+export is made in the browser from rows already on screen and is not written to the audit log.
 
 ## Missing or partial
 - Outcome comparison works for sales-conversion and brand-reach proposals only. It stays "awaiting"

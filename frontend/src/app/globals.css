@@ -1,9 +1,32 @@
 @import "tailwindcss";
 
-:root { color-scheme: light; }
-body { background: #f7f7f5; color: #1c1c1a; font-family: system-ui, "Segoe UI", sans-serif; }
-@layer components {
-  .input { @apply rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm; }
-  .btn { @apply rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white disabled:opacity-50; }
-  .btn-light { @apply rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm disabled:opacity-50; }
+:root {
+  color-scheme: light;
+  --canvas: #f4f6f9; --panel: #ffffff; --soft: #edf0f5; --line: #e1e5eb;
+  --ink: #141824; --muted: #586072; --accent: #1f5fbf; --link: #1d58b0;
+  --danger: #b3261e; --danger-soft: #fdecea; --warn: #c28f0c; --warn-soft: #fff6df;
+  --series-1: #2a78d6; --series-2: #eb6834; --grid: #e8ebf0; --land: #e7eaef; --land-active: #c8d8ef;
 }
+:root.dark {
+  color-scheme: dark;
+  --canvas: #0e1116; --panel: #171b23; --soft: #222834; --line: #2b3240;
+  --ink: #eceff5; --muted: #a0a8b8; --accent: #2f6fc8; --link: #82b3f7;
+  --danger: #ff8f85; --danger-soft: #3a1c1a; --warn: #b98a14; --warn-soft: #33290f;
+  --series-1: #3987e5; --series-2: #d95926; --grid: #262d39; --land: #252b36; --land-active: #2c3f5e;
+}
+@theme inline {
+  --color-canvas: var(--canvas); --color-panel: var(--panel); --color-soft: var(--soft);
+  --color-line: var(--line); --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-link: var(--link); --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft); --color-warn: var(--warn); --color-warn-soft: var(--warn-soft);
+  --animate-rise: rise 0.35s ease-out both;
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+}
+body { background: var(--canvas); color: var(--ink); font-family: system-ui, "Segoe UI", sans-serif; }
+@layer components {
+  .input { @apply rounded-lg border border-line bg-panel px-2 py-1 text-sm; }
+  .btn { @apply cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-50; }
+  .btn-light { @apply cursor-pointer rounded-lg border border-line bg-panel px-3 py-1.5 text-sm transition hover:bg-soft disabled:opacity-50; }
+  .chip { @apply cursor-pointer rounded-full border border-line px-3 py-1 text-xs transition hover:bg-soft aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

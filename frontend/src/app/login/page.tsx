@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
@@ -14,7 +15,7 @@ export default function Login() {
     const form = new FormData(event.currentTarget);
     try {
       tokens.set(await apiPost("/api/v1/auth/login", Object.fromEntries(form)));
-      router.replace("/");
+      router.replace("/overview");
     } catch (failure) {
       const { status, message } = failure as ApiError;
       setError(status === 0 ? "Backend unavailable" : message);
@@ -22,9 +23,10 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto mt-24 max-w-sm space-y-4 px-4">
+    <main className="mx-auto mt-20 max-w-sm animate-rise space-y-4 rounded-2xl border border-line bg-panel p-6 shadow-lg max-sm:mx-3">
+      <Link className="text-sm text-link underline" href="/">← Home</Link>
       <h1 className="text-2xl font-semibold">Executive Intelligence Dashboard</h1>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted">
         Sign in. Activity on this system is recorded; only work records are tracked.
       </p>
       <form onSubmit={signIn} className="space-y-3">
@@ -37,7 +39,7 @@ export default function Login() {
           <input name="password" type="password" required className="input mt-1 w-full" autoComplete="current-password" />
         </label>
         <button className="btn w-full">Sign in</button>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </form>
     </main>
   );

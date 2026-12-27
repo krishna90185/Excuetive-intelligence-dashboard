@@ -5,7 +5,7 @@ async function signIn(page: Page, name: string) {
   await page.getByLabel("Email").fill(`${name}@example.test`);
   await page.getByLabel("Password").fill("e2e-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Executive overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Executive overview|dashboard$/ })).toBeVisible();
 }
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -59,7 +59,7 @@ test("sales drills down from company to team to employee", async ({ page }) => {
   await open(page, "Sales", "Sales and calling");
   await page.getByRole("button", { name: "East Sales" }).click();
   const team = page.locator("section", { hasText: "East Sales: people" });
-  await team.getByRole("button").first().click();
+  await team.locator("tbody button").first().click();
   await expect(page.getByText("Outcomes and context matter more than call counts.")).toBeVisible();
 });
 

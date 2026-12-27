@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useEffectEvent, useState } from "react";
 
 import { apiDownload, apiPost } from "@/lib/api";
+import { fromView, toView } from "@/lib/nav";
 
 type Reply = {
   view: string | null;
@@ -24,21 +25,26 @@ export function Chat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
 
-  async function ask(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     const question = text.trim();
     if (!question) return;
     setText("");
+    ask(question);
+  }
+
+  async function ask(question: string) {
     setBusy(true);
     try {
       const reply = await apiPost<Reply>("/api/v1/chat", {
         message: question,
-        context: { view: path, filters: Object.fromEntries(params.entries()) },
+        context: { view: toView(path), filters: Object.fromEntries(params.entries()) },
       });
       setTurns((t) => [...t, { question, reply }]);
       if (reply.view) {
         const query = new URLSearchParams(reply.filters).toString();
-        router.push(query ? `${reply.view}?${query}` : reply.view);
+        const view = fromView(reply.view);
+        router.push(query ? `${view}?${query}` : view);
       }
     } catch (error) {
       setTurns((t) => [...t, { question, error: (error as Error).message }]);
@@ -46,6 +52,17 @@ export function Chat() {
       setBusy(false);
     }
   }
+
+  // questions typed into the command bar
+  const onAsk = useEffectEvent((question: string) => {
+    setOpen(true);
+    ask(question);
+  });
+  useEffect(() => {
+    const listen = (event: Event) => onAsk((event as CustomEvent<string>).detail);
+    window.addEventListener("ask", listen);
+    return () => window.removeEventListener("ask", listen);
+  }, []);
 
   function downloadReport(reply: Reply) {
     const { kind, format } = reply.download!;
@@ -62,13 +79,13 @@ export function Chat() {
       </button>
     );
   return (
-    <aside aria-label="Navigator chat" className="fixed right-4 bottom-4 z-20 flex max-h-[70vh] w-80 flex-col rounded-lg border border-neutral-300 bg-white shadow-lg">
-      <div className="flex justify-between border-b border-neutral-200 p-2 text-sm font-semibold">
+    <aside aria-label="Navigator chat" className="fixed right-4 bottom-4 z-20 flex max-h-[70vh] w-80 flex-col rounded-lg border border-line bg-panel shadow-lg">
+      <div className="flex justify-between border-b border-line p-2 text-sm font-semibold">
         Navigator
         <button aria-label="Close chat" onClick={() => setOpen(false)}>✕</button>
       </div>
       <div className="flex-1 space-y-3 overflow-auto p-3 text-sm" aria-live="polite">
-        {!turns.length && <p className="text-neutral-500">Try “Why did conversions fall last month?”</p>}
+        {!turns.length && <p className="text-muted">Try “Why did conversions fall last month?”</p>}
         {turns.map((turn, i) => (
           <div key={i}>
             <p className="font-medium">{turn.question}</p>
@@ -79,7 +96,7 @@ export function Chat() {
               </button>
             )}
             {turn.reply && turn.reply.evidence.length > 0 && (
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted">
                 Evidence: {turn.reply.evidence.map((e) => `${e.record_count} ${e.source}`).join(", ")}
                 {turn.reply.used_llm ? " · worded by Gemini" : ""}
               </p>
@@ -87,7 +104,7 @@ export function Chat() {
           </div>
         ))}
       </div>
-      <form onSubmit={ask} className="flex gap-2 border-t border-neutral-200 p-2">
+      <form onSubmit={submit} className="flex gap-2 border-t border-line p-2">
         <input aria-label="Your question" className="input min-w-0 flex-1" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn" disabled={busy}>Send</button>
       </form>

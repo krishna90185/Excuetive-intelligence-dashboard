@@ -35,7 +35,7 @@ export default function MarketingPage() {
       <Status loading={loading} error={error} />
       {data && (
         <>
-          <p className="text-xs text-neutral-500">{data.attribution} Unattributed: {num(data.unattributed.leads)} leads, {inr(data.unattributed.revenue)}.</p>
+          <p className="text-xs text-muted">{data.attribution} Unattributed: {num(data.unattributed.leads)} leads, {inr(data.unattributed.revenue)}.</p>
           {data.money && (
             <Card title="Marketing budget and payments (whole months)">
               <Kpis>

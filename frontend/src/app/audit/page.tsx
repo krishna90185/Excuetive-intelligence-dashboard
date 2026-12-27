@@ -18,7 +18,7 @@ export default function AuditPage() {
       {data && (
         <Card title={`${num(data.total)} events`}>
           <Table rows={data.items} columns={[
-            { label: "When", show: (e) => new Date(e.at).toLocaleString("en-GB") },
+            { label: "When", show: (e) => new Date(e.at).toLocaleString("en-GB"), value: (e) => e.at },
             { label: "Who", show: (e) => e.user ?? "unknown" },
             { label: "Action", show: (e) => words(e.action) },
             { label: "On", show: (e) => `${e.entity}${e.entity_id ? ` #${e.entity_id}` : ""}` },
