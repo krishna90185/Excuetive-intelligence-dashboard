@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Greeting } from "@/components/greeting";
 import { Briefing } from "@/components/briefing";
 import { Bars, Lines } from "@/components/charts";
 import { LABELS, RoleDashboard } from "@/components/role-dashboard";
@@ -61,6 +62,7 @@ function ExecutiveOverview() {
 
   return (
     <>
+      <Greeting />
       <h1 className="text-xl font-semibold">Executive overview</h1>
       <Status loading={loading} error={error} />
       {data && (

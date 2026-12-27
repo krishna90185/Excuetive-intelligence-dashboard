@@ -2,17 +2,17 @@
 
 :root {
   color-scheme: light;
-  --canvas: #f4f6f9; --panel: #ffffff; --soft: #edf0f5; --line: #e1e5eb;
-  --ink: #141824; --muted: #586072; --accent: #1f5fbf; --link: #1d58b0;
+  --canvas: #f3f7f6; --panel: #ffffff; --soft: #e9f1ef; --line: #dce8e4;
+  --ink: #10231f; --muted: #51695f; --accent: #0f6e5d; --link: #0d6353; --bar: #0f4c42;
   --danger: #b3261e; --danger-soft: #fdecea; --warn: #c28f0c; --warn-soft: #fff6df;
-  --series-1: #2a78d6; --series-2: #eb6834; --grid: #e8ebf0; --land: #e7eaef; --land-active: #c8d8ef;
+  --series-1: #178a74; --series-2: #d9622b; --grid: #e6efec; --land: #e3ece9; --land-active: #bfe0d7;
 }
 :root.dark {
   color-scheme: dark;
-  --canvas: #0e1116; --panel: #171b23; --soft: #222834; --line: #2b3240;
-  --ink: #eceff5; --muted: #a0a8b8; --accent: #2f6fc8; --link: #82b3f7;
+  --canvas: #0b1412; --panel: #12201d; --soft: #1a2d29; --line: #243a35;
+  --ink: #e6f2ef; --muted: #93aca5; --accent: #17806c; --link: #5fd0b8; --bar: #0a332c;
   --danger: #ff8f85; --danger-soft: #3a1c1a; --warn: #b98a14; --warn-soft: #33290f;
-  --series-1: #3987e5; --series-2: #d95926; --grid: #262d39; --land: #252b36; --land-active: #2c3f5e;
+  --series-1: #1f9c85; --series-2: #d95926; --grid: #1f332f; --land: #1c2f2b; --land-active: #23503f;
 }
 @theme inline {
   --color-canvas: var(--canvas); --color-panel: var(--panel); --color-soft: var(--soft);
@@ -29,4 +29,9 @@ body { background: var(--canvas); color: var(--ink); font-family: system-ui, "Se
   .btn-light { @apply cursor-pointer rounded-lg border border-line bg-panel px-3 py-1.5 text-sm transition hover:bg-soft disabled:opacity-50; }
   .chip { @apply cursor-pointer rounded-full border border-line px-3 py-1 text-xs transition hover:bg-soft aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white; }
 }
+/* the teal header: controls on it are outlined in white; panels opened from it keep page colours */
+.bar { background: var(--bar); color: #ffffff; }
+.bar .btn-light { background: transparent; border-color: rgb(255 255 255 / 0.28); color: #ffffff; }
+.bar .btn-light:hover { background: rgb(255 255 255 / 0.12); }
+.bar [role="dialog"] { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

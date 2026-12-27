@@ -66,20 +66,20 @@ export function Landing() {
 
   return (
     <div className="scroll-smooth">
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas/90 backdrop-blur">
+      <header className="bar sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 text-sm">
           <span className="flex items-center gap-2 font-semibold">
-            <span className="rounded-lg bg-accent p-1.5 text-white"><Icon name="logo" /></span>
+            <span className="rounded-lg bg-white/15 p-1.5"><Icon name="logo" /></span>
             <span className="hidden sm:inline">Executive Intelligence</span>
           </span>
-          <nav aria-label="Sections" className="ml-auto hidden gap-5 text-muted md:flex">
-            <a className="hover:text-ink" href="#features">Features</a>
-            <a className="hover:text-ink" href="#agents">Agents</a>
-            <a className="hover:text-ink" href="#access">Access</a>
+          <nav aria-label="Sections" className="ml-auto hidden gap-5 text-white/80 md:flex">
+            <a className="hover:text-white" href="#features">Features</a>
+            <a className="hover:text-white" href="#agents">Agents</a>
+            <a className="hover:text-white" href="#access">Access</a>
           </nav>
           <div className="ml-auto flex gap-2 md:ml-0">
             <ThemeToggle />
-            <Link className="btn" href={enter.href}>{enter.label}</Link>
+            <Link className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-(--bar) transition hover:brightness-95" href={enter.href}>{enter.label}</Link>
           </div>
         </div>
       </header>

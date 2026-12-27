@@ -6,6 +6,8 @@ import { type FormEvent, useEffect, useEffectEvent, useState } from "react";
 import { apiDownload, apiPost } from "@/lib/api";
 import { fromView, toView } from "@/lib/nav";
 
+import { Icon } from "./icons";
+
 type Reply = {
   view: string | null;
   filters: Record<string, string>;
@@ -74,14 +76,18 @@ export function Chat() {
 
   if (!open)
     return (
-      <button className="btn fixed right-4 bottom-4 z-20" onClick={() => setOpen(true)}>
+      <button className="btn fixed right-4 bottom-4 z-20 flex items-center gap-2 !rounded-full !py-2 !pr-4 !pl-2 shadow-lg hover:-translate-y-0.5" onClick={() => setOpen(true)}>
+        <span className="rounded-full bg-white/20 p-1.5"><Icon name="bot" className="size-5" /></span>
         Ask the dashboard
       </button>
     );
   return (
     <aside aria-label="Navigator chat" className="fixed right-4 bottom-4 z-20 flex max-h-[70vh] w-80 flex-col rounded-lg border border-line bg-panel shadow-lg">
-      <div className="flex justify-between border-b border-line p-2 text-sm font-semibold">
-        Navigator
+      <div className="flex items-center justify-between border-b border-line p-2 text-sm font-semibold">
+        <span className="flex items-center gap-2">
+          <span className="rounded-full bg-accent p-1 text-white"><Icon name="bot" /></span>
+          Navigator
+        </span>
         <button aria-label="Close chat" onClick={() => setOpen(false)}>✕</button>
       </div>
       <div className="flex-1 space-y-3 overflow-auto p-3 text-sm" aria-live="polite">

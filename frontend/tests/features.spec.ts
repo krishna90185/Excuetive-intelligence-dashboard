@@ -184,3 +184,21 @@ for (const [account, heading, has, lacks] of DASHBOARDS) {
     await expect(main.getByRole("alert")).toHaveCount(0);
   });
 }
+
+test("navigation runs across the top and the MD is greeted", async ({ page }) => {
+  await signIn(page);
+  const bar = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!;
+  const content = (await page.getByRole("main").boundingBox())!;
+  expect(bar.width).toBeGreaterThan(bar.height * 4);
+  expect(content.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await expect(page.getByText(/^Good (morning|afternoon|evening)$/)).toBeVisible();
+  await expect(page.getByText(/decisions? (is|are) waiting for you/)).toBeVisible();
+});
+
+test("the navigator shows a bot symbol on its button and panel", async ({ page }) => {
+  await signIn(page);
+  const open = page.getByRole("button", { name: "Ask the dashboard" });
+  await expect(open.locator("svg[data-icon=bot]")).toBeVisible();
+  await open.click();
+  await expect(page.getByRole("complementary", { name: "Navigator chat" }).locator("svg[data-icon=bot]").first()).toBeVisible();
+});

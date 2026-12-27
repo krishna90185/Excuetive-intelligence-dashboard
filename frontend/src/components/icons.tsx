@@ -15,12 +15,13 @@ const PATHS = {
   bell: "M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4",
   sun: "M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19",
   moon: "M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z",
+  bot: "M5 8h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2v-8a2 2 0 012-2zM12 8V5M12 5a1.500 1.500 0 100-3 1.500 1.500 0 000 3M8.500 13h.010M15.500 13h.010M9 16.500c1.800 1.200 4.200 1.200 6 0M1 13v3M23 13v3",
   logo: "M4 20V10M10 20V4M16 20v-7M22 20H2",
 };
 
 export function Icon({ name, className = "size-4" }: { name: string; className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+    <svg aria-hidden="true" data-icon={name.toLowerCase()} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
       <path d={PATHS[name.toLowerCase() as keyof typeof PATHS]} />
     </svg>
   );

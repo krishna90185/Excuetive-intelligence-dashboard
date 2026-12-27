@@ -107,32 +107,34 @@ function Frame({ children }: { children: ReactNode }) {
 
   return (
     <UserContext.Provider value={user}>
-      <div className="flex min-h-screen flex-col md:flex-row">
-        <nav aria-label="Main" className="flex min-w-0 flex-wrap items-center gap-1 border-b border-line bg-panel p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:flex-nowrap md:items-stretch md:overflow-y-auto md:border-r md:border-b-0">
-          <Link href="/" className="mr-2 flex items-center gap-2 text-sm font-semibold whitespace-nowrap md:mr-0 md:mb-4">
-            <span className="rounded-lg bg-accent p-1.5 text-white"><Icon name="logo" /></span>
-            <span className="hidden md:inline">Executive Intelligence</span>
-          </Link>
-          {screensFor(user.areas).map(([href, label]) => (
-            <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm whitespace-nowrap transition ${path === href ? "bg-accent text-white" : "text-muted hover:bg-soft hover:text-ink"}`}>
-              <Icon name={label} />
-              {label}
-            </Link>
-          ))}
-          <div className="ml-2 flex items-center gap-2 md:mt-auto md:ml-0 md:flex-col md:items-stretch md:border-t md:border-line md:pt-3">
-            <p className="hidden text-xs break-all text-muted md:block">{user.email}</p>
-            <button className="btn-light whitespace-nowrap" onClick={signOut}>Sign out</button>
-          </div>
-        </nav>
-        <main className="min-w-0 flex-1 space-y-4 p-4 pb-24 md:p-6 md:pb-24">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Filters />
-            <div className="ml-auto flex items-center gap-2">
-              <CommandBar areas={user.areas} />
-              <Notifications key={path} areas={user.areas} />
-              <ThemeToggle />
+      <div className="min-h-screen">
+        <header className="bar z-30 md:sticky md:top-0">
+          <div className="mx-auto max-w-7xl px-4 md:px-6">
+            <div className="flex flex-wrap items-center gap-3 py-3">
+              <Link href="/" className="flex items-center gap-2 font-semibold">
+                <span className="rounded-lg bg-white/15 p-1.5"><Icon name="logo" /></span>
+                Executive Intelligence
+              </Link>
+              <div className="ml-auto flex items-center gap-2">
+                <CommandBar areas={user.areas} />
+                <Notifications key={path} areas={user.areas} />
+                <ThemeToggle />
+                <p className="hidden text-xs text-white/70 lg:block">{user.email}</p>
+                <button className="btn-light whitespace-nowrap" onClick={signOut}>Sign out</button>
+              </div>
             </div>
+            <nav aria-label="Main" className="flex min-w-0 gap-1 overflow-x-auto pb-2 [scrollbar-width:none] sm:flex-wrap">
+              {screensFor(user.areas).map(([href, label]) => (
+                <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition ${path === href ? "bg-white font-medium text-(--bar)" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
+                  <Icon name={label} />
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </div>
+        </header>
+        <main className="mx-auto min-w-0 max-w-7xl space-y-4 p-4 pb-24 md:p-6 md:pb-24">
+          <Filters />
           {children}
         </main>
         <Chat />

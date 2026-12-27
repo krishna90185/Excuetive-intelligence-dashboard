@@ -9,7 +9,7 @@ dependencies, existing screens and tests keep working); (c) landing page only (t
 ## What is built
 - Public home page at `/` with a tabbed preview (sample figures, labelled), six clickable agents
   and a role picker. It calls no protected API. The overview moves to `/overview`.
-- Theme tokens with light and dark modes, icon sidebar, phone layout.
+- Theme tokens with light and dark modes, top navigation bar in a teal style (chosen from drawn options), greeting, phone layout.
 - Ctrl+K command bar: jump to a permitted screen, or send a question to the navigator.
 - Daily briefing on the overview, built from the overview and recommendation APIs.
 - Click-to-drill charts, period presets, 3/6/12 month trend range, previous-period values.

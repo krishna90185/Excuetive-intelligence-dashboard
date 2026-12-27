@@ -49,7 +49,7 @@ export function CommandBar({ areas }: { areas: string[] }) {
 
   return (
     <>
-      <button className="btn-light flex items-center gap-2 text-muted" onClick={show}>
+      <button className="btn-light flex items-center gap-2" onClick={show}>
         <Icon name="search" /> Search <kbd className="hidden rounded border border-line px-1 text-xs sm:inline">Ctrl K</kbd>
       </button>
       {open && (

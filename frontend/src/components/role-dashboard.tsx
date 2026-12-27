@@ -9,6 +9,7 @@ import { useApi } from "@/lib/use-api";
 
 import { Briefing } from "./briefing";
 import { Bars, Lines } from "./charts";
+import { Greeting } from "./greeting";
 import { Icon } from "./icons";
 import { Proposals } from "./proposals";
 import { useFilters, useUser } from "./shell";
@@ -290,6 +291,7 @@ export function RoleDashboard() {
 
   return (
     <>
+      <Greeting />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{view.title}</h1>

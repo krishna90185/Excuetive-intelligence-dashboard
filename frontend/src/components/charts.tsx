@@ -1,12 +1,12 @@
 "use client";
 
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -48,16 +48,16 @@ export function Bars({ data, x, series, onSelect }: { data: object[]; x: string;
 export function Lines({ data, x, series, onSelect }: { data: object[]; x: string; series: Series[]; onSelect?: (index: number) => void }) {
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} className={onSelect ? "cursor-pointer" : ""} onClick={onSelect && ((state) => state.activeTooltipIndex != null && onSelect(Number(state.activeTooltipIndex)))}>
+      <AreaChart data={data} className={onSelect ? "cursor-pointer" : ""} onClick={onSelect && ((state) => state.activeTooltipIndex != null && onSelect(Number(state.activeTooltipIndex)))}>
         <CartesianGrid vertical={false} stroke="var(--grid)" />
         <XAxis dataKey={x} {...axis} />
         <YAxis {...axis} axisLine={false} tickFormatter={short} width={48} />
         <Tooltip {...tip} formatter={(v) => num(Number(v))} />
         {series.length > 1 && <Legend />}
         {series.map((s, i) => (
-          <Line key={s.key} dataKey={s.key} name={s.label} stroke={COLOURS[s.colour ?? i]} strokeWidth={2} strokeDasharray={s.dashed ? "6 4" : undefined} dot={false} />
+          <Area key={s.key} dataKey={s.key} name={s.label} stroke={COLOURS[s.colour ?? i]} strokeWidth={2} strokeDasharray={s.dashed ? "6 4" : undefined} fill={COLOURS[s.colour ?? i]} fillOpacity={s.dashed ? 0 : 0.12} dot={false} />
         ))}
-      </LineChart>
+      </AreaChart>
     </ResponsiveContainer>
   );
 }
